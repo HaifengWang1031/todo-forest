@@ -140,7 +140,7 @@ export function renderIdle(v) {
     .child(div().absolute().left(2).top(2).size(188).rounded_full().border_1().border_dashed().border_color(S.ring))
     .child(dialCore(v, minutes));
   return card(S, { pad: 14, gap: 9 })
-    .child(dialWrap)
+    .child(h_flex().w_full().justify_center().child(dialWrap))
     .child(
       h_flex()
         .w_full()

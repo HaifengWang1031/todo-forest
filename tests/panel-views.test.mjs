@@ -175,6 +175,12 @@ test("structure: the scroll area holds the cards in order and nothing is dropped
   const cards = kids.slice(0, -1);
   assert.ok(cards.every((c) => callVal(c, "rounded") === 14), "every card is rounded 14");
   assert.ok(findById(cards[0], "tf-dial"), "the first card is the dial");
+  const dialRow = cards[0]._children[0];
+  const dialRowMethods = new Set((dialRow.calls || []).map(([name]) => name));
+  assert.ok(
+    dialRowMethods.has("w_full") && dialRowMethods.has("justify_center"),
+    "the dial sits in a full-width row centered horizontally",
+  );
   const titles = ["25:00", "待办", "每日任务", "今日森林", "最近 7 天", "更早记录"];
   titles.forEach((title, i) => assert.match(textOf(cards[i]), new RegExp(title), "card " + i + " is " + title));
   // The stats line is the last thing in the scroll area.
