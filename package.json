@@ -1,6 +1,6 @@
 {
   "name": "todo-forest",
-  "version": "2.4.9",
+  "version": "2.4.10",
   "description": "Focus timer, todo list and daily task mod for Herdr, with optional two-way Habitica sync.",
   "author": "Haifeng Wang",
   "type": "module",
