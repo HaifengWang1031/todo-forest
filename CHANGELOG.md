@@ -1,5 +1,16 @@
 # 更新记录
 
+## 2.4.18 — 2026-12-18
+
+### 圆盘弹层选择树种（8 套完整风格 + 12 个补齐五档的树种接入）
+
+- 点击圆盘中间的树（原本的时间死区）打开 `gpui-base` 的受控 `Popover` 锚定选择器，锚点为 `top_center`，弹层出现在树框下方；触发树去掉悬停灰底与「点击更换树种」气泡，直接点击即可打开（保留无障碍标签）；Esc 与点外部/再点树关闭；专注进行中不开放更换。当前选中高亮，点选立即切换圆盘与专注卡植物并写入 `state.settings.species`。
+- 选择器为 4 列网格（面板宽 312，缩略图 32），共 21 个条目：8 套完整风格（`botanical` 植物标本 / `geometric` 几何扁平 / `storybook` 繁茂绘本 / `folk` 民间纹样 / `conifer` 层叠松柏 / `almanac` 经典自然树 / `dream` 奇幻梦树 / `papercut` 剪纸剪影）、12 个补齐五档的树种（`pine` 云片松 / `willow` 垂柳 / `baobab` 猴面包树 / `ginkgo` 银杏 / `maple` 枫树 / `cherry` 樱花树 / `wisteria` 紫藤 / `bamboo` 翠竹 / `sunflower` 向日葵 / `ghost` 幽灵蘑菇 / `moon` 星月树 / `treehouse` 树屋）与 `oak` 经典橡树。
+- 树种快照：开始专注时把当前选择的树种写入 `active.species`，完成/枯萎生成会话时带入 `sessions[].species`；圆盘、专注卡、完成卡、今日森林与枯萎图全部改走 `plantArt(tier, species)` / `plantWitheredArt(species)`；旧设置/旧会话缺失或无法识别的树种统一回退 `oak`（沿用根目录 `art/plant-*.svg`，历史不破坏）。
+- 正式素材：`art/plants/<id>/plant-{seedling,sapling,tree,ancient,withered}.svg` 共 20 个树种目录 × 5 档（8 套取自 `art/proposals/style-a…h`，12 个树种取自 `art/proposals/species/<id>/`）；`scripts/lint.mjs` 递归校验物种目录与素材文件存在性，并跳过 `art/` 不作为运行时源码扫描。
+- 新增 `src/actions/species.js`（`setSpeciesOpen` / `chooseSpecies`）与 `src/ui/views/species-view.js`（4 列缩略图网格）；`plant.js` 增加 `SPECIES_IDS` / `cleanSpecies` / `plantArt` / `plantWitheredArt`；`store.js`、`focus.js`、`sessions.js`、`dial-view.js`、`forest-view.js`、`session-view.js`、`keyboard.js`、中英文案同步；`gpui-base` mock 增加受控 `Popover` 支持并记录 `hover` 调用。
+- 新增 `tests/panel-species.test.mjs` 与逻辑/动作/存储测试；测试 276 项（29 个 `*.test.mjs`），源文件 59 个，素材 108 个（含图标与经典橡树根素材）。验证：lint 通过、276 项测试通过、覆盖率约 99.47 / 91.53 / 97.62、`bash scripts/ci.sh`（含 `herdr-app check`）通过。
+
 ## 2.4.17 — 2026-12-18
 
 ### 归位微模块并移除 store 的路径透传（架构审查候选 05）

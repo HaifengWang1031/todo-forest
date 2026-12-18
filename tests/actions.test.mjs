@@ -13,6 +13,7 @@ const todos = await import("../src/tasks/todos.js");
 const dailies = await import("../src/tasks/dailies.js");
 const dataTools = await import("../src/actions/data-tools.js");
 const habiticaActions = await import("../src/habitica/habitica-actions.js");
+const speciesActions = await import("../src/actions/species.js");
 const PATH = "user_12345678";
 const TOKEN = "secret_token_abc";
 
@@ -706,4 +707,32 @@ test("habitica actions: disconnect success, refusal, io failure and unavailable 
   } finally {
     await fs.rm(home, { recursive: true, force: true });
   }
+});
+
+test("species actions: the picker open flag and the persisted species choice", () => {
+  const a = app();
+  a.state.settings.species = "oak";
+  const cx = { notifies: 0, notify() { this.notifies += 1; } };
+  speciesActions.setSpeciesOpen(a, true, cx);
+  assert.equal(a.ui.speciesOpen, true);
+  assert.equal(cx.notifies, 1);
+  speciesActions.setSpeciesOpen(a, true, cx);
+  assert.equal(cx.notifies, 1, "an unchanged open flag does not repaint");
+  speciesActions.setSpeciesOpen(a, false);
+  assert.equal(a.ui.speciesOpen, false);
+
+  a.ui.speciesOpen = true;
+  speciesActions.chooseSpecies(a, "almanac", cx);
+  assert.equal(a.state.settings.species, "almanac");
+  assert.equal(a.ui.speciesOpen, false);
+  assert.equal(a.commitCount, 1);
+
+  a.ui.speciesOpen = true;
+  speciesActions.chooseSpecies(a, "almanac", cx);
+  assert.equal(a.commitCount, 1, "choosing the current species just closes the picker");
+  assert.equal(a.ui.speciesOpen, false);
+
+  speciesActions.chooseSpecies(a, "not-a-species", cx);
+  assert.equal(a.state.settings.species, "oak");
+  assert.equal(a.commitCount, 2);
 });

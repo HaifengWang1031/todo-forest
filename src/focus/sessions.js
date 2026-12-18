@@ -31,6 +31,7 @@ export function startFocus(app, cx, todo = null) {
   const now = Date.now();
   app.ui.doneCard = null;
   app.ui.confirmGiveUp = false;
+  app.ui.speciesOpen = false;
   app.state.pendingTodoId = null;
   app.state.settings.lastMinutes = clampMinutes(app.minutes);
   app.state.active = createFocus({
@@ -38,6 +39,7 @@ export function startFocus(app, cx, todo = null) {
     todoId: todo?.id ?? null,
     todoText: todo?.text ?? null,
     now,
+    species: app.state.settings.species,
   });
   app.lastTickAt = now;
   app.heartbeatSaveAt = now;

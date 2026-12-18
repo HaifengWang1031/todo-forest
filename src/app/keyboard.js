@@ -9,7 +9,9 @@ import { clearConfirmations } from "../actions/ui-actions.js";
 export function handleKeyDown(app, event, cx) {
   if (event?.keystroke !== "escape") return;
   const ui = app.ui;
-  if (ui.renaming) {
+  if (ui.speciesOpen) {
+    ui.speciesOpen = false;
+  } else if (ui.renaming) {
     inputs.cancelRename(app);
   } else if (ui.editor) {
     ui.editor = null;

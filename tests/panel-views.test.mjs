@@ -68,7 +68,7 @@ const expectedIds = () => [
   "tf-mode-leave", "tf-mode-manual", "tf-mode-none", "tf-sound", "tf-hidenotdue", "tf-lang-zh", "tf-lang-en",
   "tf-habitica", "tf-habitica-user", "tf-habitica-token", "tf-habitica-connect",
   "tf-backup", "tf-restore-ask", "tf-clear-ask",
-  "tf-dial", "tf-start",
+  "tf-dial", "tf-species-trigger", "tf-start",
   "tf-todo-input",
   "tf-todo-t1", "tf-check-t1", "tf-text-t1", "tf-play-t1", "tf-expand-t1", "tf-del-t1",
   "tf-details-t1", "tf-note-t1", "tf-subcheck-t1-s1", "tf-subdel-t1-s1", "tf-sub-t1",

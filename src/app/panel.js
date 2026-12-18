@@ -41,6 +41,7 @@ function defaultUi() {
     expandedDay: null,
     showAllArchive: false,
     doneCard: null,
+    speciesOpen: false, // the dial's species popover while it is open
     editor: null, // { kind: "daily", id } while a schedule editor is open
     renaming: null, // { kind, id } while a title is being renamed
     expanded: {}, // "kind:id" -> true while the note and sub-items show
@@ -233,6 +234,7 @@ export default class Panel {
     else inputs.resetItemInputs(this);
     this.ui.doneCard = null;
     this.ui.expandedDay = null;
+    this.ui.speciesOpen = false;
   }
 
   publishLang() {

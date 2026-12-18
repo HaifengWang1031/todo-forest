@@ -3,13 +3,12 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { TIERS, plantArtForTier, tierForMinutes, tierSize } from "./plant.js";
+import { TIERS, plantArt, plantWitheredArt, tierForMinutes, tierSize } from "./plant.js";
 import { displayStreak, lastDays } from "./stats.js";
 import { formatMinutes, timeOfDay, weekdayLabel } from "../strings/strings.js";
 import { GLYPH, card, line, linkButton, press, sectionHead } from "../ui/ui.js";
 import { toggleArchive, toggleExpandedDay } from "../actions/ui-actions.js";
 
-const ART = "mods/todo-forest/art/";
 const tierKeyOf = (s) => (s.tier && TIERS[s.tier] ? s.tier : tierForMinutes(s.plannedMinutes));
 
 function forestCount(L, grown, minutes) {
@@ -19,12 +18,12 @@ function forestCount(L, grown, minutes) {
 function plant(s, S) {
   const key = tierKeyOf(s);
   if (s.result === "withered") {
-    return svg(ART + "plant-withered.svg")
+    return svg(plantWitheredArt(s.species))
       .size(Math.max(26, tierSize(key) - 12))
       .flex_none()
       .text_color(S.dim);
   }
-  return svg(plantArtForTier(key)).size(tierSize(key)).flex_none().text_color(S.plant);
+  return svg(plantArt(key, s.species)).size(tierSize(key)).flex_none().text_color(S.plant);
 }
 
 export function renderTodayForest(v) {

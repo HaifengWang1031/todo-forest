@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<ellipse cx="48" cy="86" rx="32" ry="3.3" fill="#000" fill-opacity="0.08"/>
+  <g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 85.5 C29 80 67 80 82 85.5 C70 89 26 89 14 85.5 Z" fill="#000" fill-opacity="0.13" stroke-width="2"/>
+    <!-- baobab trunk -->
+    <path d="M43.5 55 C40 62 36.5 69 36.5 76 C36.5 80.5 34 83.5 30 85.5 L66 85.5 C62 83.5 59.5 80.5 59.5 76 C59.5 69 56 62 52.5 55 Z" fill="#000" fill-opacity="0.27" stroke-width="2.6"/>
+    <path d="M35 84.8 C30 84.2 26 82.8 22.5 80.5 M61 84.8 C66 84.2 70 82.8 73.5 80.5" stroke-width="2.3"/>
+    <path d="M40.5 68.5 q7.5 2.2 15 0 M39 79.5 q9 2.2 18 0" stroke-width="1.4" opacity="0.55"/>
+    <path d="M45 61.5 q2 2 1.6 4.2" stroke-width="1.2" opacity="0.55"/>
+    <ellipse cx="48" cy="74.5" rx="3" ry="4.2" fill="#000" fill-opacity="0.5" stroke-width="1.4"/>
+    <path d="M45 56 C39 51 33 46.5 27 42 M51 56 C57 51 63 46.5 69 42 M48 56 L48 45" stroke-width="2.3"/>
+    <!-- umbrella crown -->
+    <path d="M48 12 C41 11.5 35 15 32.5 20.5 C25 19 17.5 23 16.5 29.5 C9.5 32.5 5 39.5 5 46 C5 51.5 10 55 16 54.5 C20 58 27 59.5 33 57.5 C37 60.5 43 61 48 58.5 C53 61 59 60.5 63 57.5 C69 59.5 76 58 80 54.5 C86 55 91 51.5 91 46 C91 39.5 86.5 32.5 79.5 29.5 C78.5 23 71 19 63.5 20.5 C61 15 55 11.5 48 12 Z" fill="#000" fill-opacity="0.13" stroke-width="2.6"/>
+    <path d="M52 59 C60 61 70 58.5 75 52 C78 48.5 78.5 43.5 77 39.5 C75.5 46.5 69.5 52 61.5 54.5 C58 55.8 54.8 57.2 52 59 Z" fill="#000" fill-opacity="0.06"/>
+    <path d="M45 14 C38.5 14 33.5 17.5 31.5 22 C25 21 20 24.5 18.5 29 C24.5 25 31.5 24 37.5 26 C41 23 44 19.5 45 14 Z" fill="#000" fill-opacity="0.05"/>
+    <path d="M24 38 C20.2 36.6 18.4 33 19.6 29.4 C23.8 30.4 26 33.6 24 38 Z M38 26.5 C35.6 23.6 35.4 20 37.4 17 C41 19.4 41.4 23.2 38 26.5 Z M57 23 C59.8 20 63.4 19.4 66.4 21.4 C64.2 25 60.4 25.8 57 23 Z M73 39 C76.8 37.2 80.4 38.2 82.6 41.4 C79 44 75.2 43.4 73 39 Z M65 50.5 C62.6 47.6 62.2 44 64.2 41 C67.8 43.2 68.4 47 65 50.5 Z M33 51.5 C30 49.4 28.8 45.8 30.2 42.4 C34 43.8 35.4 47.4 33 51.5 Z M49 42 C45.8 39.4 44.8 35.6 46.6 32.2 C50.6 34.4 51.8 38.6 49 42 Z" fill="#000" fill-opacity="0.13" stroke-width="1.6"/>
+    <path d="M29 45 q3 3 7 3.4 M68 47 q-3 3 -7 3.4 M51 55 q2.5 2.4 6 2.6 M40 35 q2.5 2.6 6 3.2" stroke-width="1.3" opacity="0.65"/>
+    <!-- curtains -->
+    <path d="M14.5 55 C13 63 15 70 13.5 78.5" stroke-width="1.5" opacity="0.85"/>
+    <path d="M13.5 76 q-3.5 -2.8 -4.6 -0.2 q2.6 2.6 4.6 0.2 Z M13.0 69.5 q3.4 -2.6 4.4 -0.1 q-2.4 2.5 -4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M23 59.5 C24.5 66 22.5 73 24 80" stroke-width="1.5" opacity="0.85"/>
+    <path d="M24.6 77.5 q3.5 -2.8 4.6 -0.2 q-2.6 2.6 -4.6 0.2 Z M24.0 71 q-3.4 -2.6 -4.4 -0.1 q2.4 2.5 4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M31 58.5 C29.8 64 31.2 69 30.2 74.5" stroke-width="1.5" opacity="0.85"/>
+    <path d="M30.2 72 q-3.5 -2.8 -4.6 -0.2 q2.6 2.6 4.6 0.2 Z M30.7 68.5 q3.4 -2.6 4.4 -0.1 q-2.4 2.5 -4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M38.5 60.5 C39.5 64.5 38.5 68 39.3 71.5" stroke-width="1.5" opacity="0.85"/>
+    <path d="M39.9 69 q3.5 -2.8 4.6 -0.2 q-2.6 2.6 -4.6 0.2 Z M38.8 65.5 q-3.4 -2.6 -4.4 -0.1 q2.4 2.5 4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M58.5 60.5 C57.5 64.5 58.6 68 57.8 71.5" stroke-width="1.5" opacity="0.85"/>
+    <path d="M57.8 69 q-3.5 -2.8 -4.6 -0.2 q2.6 2.6 4.6 0.2 Z M57.8 65.5 q3.4 -2.6 4.4 -0.1 q-2.4 2.5 -4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M66 59.5 C67.5 66.5 65.5 73 67 80" stroke-width="1.5" opacity="0.85"/>
+    <path d="M67.6 77.5 q3.5 -2.8 4.6 -0.2 q-2.6 2.6 -4.6 0.2 Z M67.5 71 q-3.4 -2.6 -4.4 -0.1 q2.4 2.5 4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M74 57.5 C72.8 64.5 74.5 71 73.2 77" stroke-width="1.5" opacity="0.85"/>
+    <path d="M73.2 74.5 q-3.5 -2.8 -4.6 -0.2 q2.6 2.6 4.6 0.2 Z M72.7 68 q3.4 -2.6 4.4 -0.1 q-2.4 2.5 -4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <path d="M82 54.5 C83.5 61 81.5 67.5 83 74" stroke-width="1.5" opacity="0.85"/>
+    <path d="M83.6 71.5 q3.5 -2.8 4.6 -0.2 q-2.6 2.6 -4.6 0.2 Z M83.0 68 q-3.4 -2.6 -4.4 -0.1 q2.4 2.5 4.4 0.1 Z" fill="#000" fill-opacity="0.12" stroke-width="1.1"/>
+    <!-- swing on far left -->
+    <path d="M12 55.5 L12 67 M18.5 55.5 L18.5 67" stroke-width="1.4" opacity="0.85"/>
+    <path d="M10 67 H20.5" stroke-width="2.4"/>
+  </g>
+  <circle cx="36" cy="79" r="1.6" fill="#000" fill-opacity="0.4"/>
+  <circle cx="61.5" cy="83.8" r="1.4" fill="#000" fill-opacity="0.32"/>
+</svg>

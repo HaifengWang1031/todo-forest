@@ -2,18 +2,21 @@
 // minutes would grow, and the button that starts the session.
 
 import { div, svg } from "gpui-kit";
-import { h_flex, v_flex } from "gpui-base";
+import { h_flex, v_flex, Popover } from "gpui-base";
 import {
   DIAL_TICKS,
   angleForMinutes,
   clampMinutes,
+  cleanSpecies,
   dialPlant,
-  plantArtForTier,
+  plantArt,
   tierForMinutes,
 } from "./plant.js";
 import { formatClock } from "./text.js";
 import * as dial from "./dial.js";
 import * as sessions from "./sessions.js";
+import { setSpeciesOpen } from "../actions/species.js";
+import { speciesPicker } from "../ui/views/species-view.js";
 import { card, press } from "../ui/ui.js";
 
 const D = 176;
@@ -21,9 +24,26 @@ const C = D / 2;
 const R = 79;
 const INNER = 138;
 
+// The plant in the dial's dead zone opens the species popover. Pressing it
+// never moves the dial, so a click can be reserved for choosing a tree. The
+// trigger draws no hover plate and no tooltip: the click alone opens the grid.
+function speciesTrigger(v, plant, species) {
+  const { S, L } = v;
+  return h_flex()
+    .id("tf-species-trigger")
+    .h(84)
+    .w(120)
+    .items_center()
+    .justify_center()
+    .cursor_pointer()
+    .accessibility_label(L.t("dial.speciesPick", L.t("species." + species)))
+    .child(svg(plantArt(plant.tier, species)).size(plant.size).flex_none().text_color(S.plant));
+}
+
 function dialCore(v, minutes) {
   const { S, L, app } = v;
   const plant = dialPlant(minutes);
+  const species = cleanSpecies(app.state.settings.species);
   const focused = v.app.dialFocus?.is_focused?.() === true;
   const activeK = Math.round((minutes - 5) / 5);
   const rad = (deg) => (deg * Math.PI) / 180;
@@ -84,11 +104,19 @@ function dialCore(v, minutes) {
         .gap(1)
         .child(
           h_flex()
-            .h(84)
-            .w(120)
             .items_center()
             .justify_center()
-            .child(svg(plantArtForTier(plant.tier)).size(plant.size).flex_none().text_color(S.plant)),
+            .on_mouse_down("left", (_e, c) => c.stop_propagation())
+            .child(
+              // top_center pins the panel's top edge to the tree box, so the
+              // picker opens below the tree instead of covering it.
+              Popover.new("tf-species")
+                .open(app.ui.speciesOpen === true)
+                .on_open_change((open, c) => setSpeciesOpen(app, open, c))
+                .anchor("top_center")
+                .trigger(speciesTrigger(v, plant, species))
+                .content(speciesPicker(v)),
+            ),
         )
         .child(div().text_size(23).font_semibold().text_color(S.clock).child(formatClock(minutes * 60000)))
         .child(div().text_size(8.5).font_medium().text_color(S.dim).child(L.t("dial.unit"))),

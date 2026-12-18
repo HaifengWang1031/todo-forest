@@ -1,6 +1,6 @@
 import { checking, readTextFile, writeTextFile } from "herdr";
 import * as fs from "fs/promises";
-import { clampMinutes, TIER_KEYS, tierForMinutes } from "../focus/plant.js";
+import { clampMinutes, cleanSpecies, TIER_KEYS, tierForMinutes } from "../focus/plant.js";
 import { NOTE_LIMIT, cleanText, dayOf, newId } from "../focus/text.js";
 import { DAILY_HISTORY_LIMIT, normalizeRepeat, normalizeSub } from "../focus/recurrence.js";
 import { BREAK_MINUTES } from "../focus/focus.js";
@@ -30,6 +30,7 @@ export function defaultState() {
       lang: "zh",
       hideNotDue: false,
       syncPeriodHours: PERIOD_HOURS_DEFAULT,
+      species: "oak",
     },
     active: null,
     pendingTodoId: null,
@@ -105,6 +106,7 @@ function cleanActive(raw) {
     active.todoId = typeof raw.todoId === "string" ? raw.todoId : null;
     active.todoText = textOrNull(raw.todoText);
     active.tier = tierForMinutes(active.plannedMinutes);
+    active.species = cleanSpecies(raw.species);
     active.lastSeenAt = numberOr(raw.lastSeenAt, startedAt);
   } else {
     active.minutes = numberOr(raw.minutes, BREAK_MINUTES);
@@ -131,7 +133,7 @@ function cleanSession(raw, i) {
     cause: typeof raw.cause === "string" ? raw.cause : null,
     todoId: typeof raw.todoId === "string" ? raw.todoId : null,
     todoText: textOrNull(raw.todoText),
-    species: typeof raw.species === "string" ? raw.species : "oak",
+    species: cleanSpecies(raw.species),
     tier: TIER_KEYS.includes(raw.tier) ? raw.tier : tierForMinutes(planned),
   };
 }
@@ -183,6 +185,7 @@ export function normalizeState(input, now = Date.now()) {
   st.settings.lang = LANGS.has(s.lang) ? s.lang : "zh";
   st.settings.hideNotDue = s.hideNotDue === true;
   st.settings.syncPeriodHours = cleanPeriodHours(s.syncPeriodHours);
+  st.settings.species = cleanSpecies(s.species);
   st.active = cleanActive(raw.active);
   st.pendingTodoId = typeof raw.pendingTodoId === "string" ? raw.pendingTodoId : null;
   st.todos = (Array.isArray(raw.todos) ? raw.todos : [])

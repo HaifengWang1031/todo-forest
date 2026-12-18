@@ -74,9 +74,56 @@ export function tierForStage(stage) {
   return STAGE_TIERS[Math.min(STAGE_TIERS.length, Math.max(1, n)) - 1];
 }
 
+// Selectable species. "oak" is the original five drawings and the default
+// for saves and sessions from before species were selectable; every other
+// entry lives under art/plants/<id>/.
+export const SPECIES_IDS = [
+  "botanical",
+  "geometric",
+  "storybook",
+  "folk",
+  "conifer",
+  "almanac",
+  "dream",
+  "papercut",
+  "pine",
+  "willow",
+  "baobab",
+  "ginkgo",
+  "maple",
+  "cherry",
+  "wisteria",
+  "bamboo",
+  "sunflower",
+  "ghost",
+  "moon",
+  "treehouse",
+  "oak",
+];
+
+export function cleanSpecies(value) {
+  return SPECIES_IDS.includes(value) ? value : "oak";
+}
+
+const STAGE_BY_TIER = { seedling: "seedling", sapling: "sapling", big: "tree", ancient: "ancient" };
+
+function speciesArt(species, stage) {
+  if (species === "oak") return "mods/todo-forest/art/plant-" + stage + ".svg";
+  return "mods/todo-forest/art/plants/" + species + "/plant-" + stage + ".svg";
+}
+
+export function plantArt(tier, species = "oak") {
+  const stage = STAGE_BY_TIER[tier] ?? "tree";
+  return speciesArt(cleanSpecies(species), stage);
+}
+
+export function plantWitheredArt(species = "oak") {
+  return speciesArt(cleanSpecies(species), "withered");
+}
+
+// The default-species lookup kept for callers that do not pick a species.
 export function plantArtForTier(tier) {
-  const key = tier === "seedling" || tier === "sapling" || tier === "ancient" ? tier : "tree";
-  return "mods/todo-forest/art/plant-" + key + ".svg";
+  return plantArt(tier, "oak");
 }
 
 // Dial geometry: 0 degrees is 12 o'clock, clockwise. 5 min sits at 0 degrees

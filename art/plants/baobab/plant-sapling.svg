@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<ellipse cx="48" cy="85" rx="24" ry="2.8" fill="#000" fill-opacity="0.08"/>
+  <path d="M24 84.5 C34 79.6 62 79.6 72 84.5 C63 87.4 33 87.4 24 84.5 Z" fill="#000" fill-opacity="0.13" stroke="#000" stroke-width="2"/>
+  <g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M41.5 84.5 C43 81 43 78 41 74 C39.5 69 39 63 41 58 C42.5 54 44.5 51.5 44.5 48 L51.5 48 C51.5 51.5 53.5 54 55 58 C57 63 56.5 69 55 74 C53 78 53 81 54.5 84.5 Z" fill="#000" fill-opacity="0.25" stroke-width="2.4"/>
+    <path d="M42.5 66 q5.5 2 11 0 M41.5 73 q6.5 2 13 0 M43 79.8 q5 1.7 10 0" stroke-width="1.2" opacity="0.5"/>
+    <path d="M44.5 68 q1.4 1.6 0.6 3.2" stroke-width="1.05" opacity="0.5"/>
+    <path d="M45 48 C43 44.5 40.5 41.5 37.5 39.5 M51 48 C53.5 43.5 56.5 40 60 38 M48 48 L48 42" fill="#000" stroke-width="2.1"/>
+    <g transform="translate(37.5 40) rotate(-38)"><path d="M0 0 C-2.8 -3.3249999999999997 -2.52 -7.41 0 -9.5 C2.52 -7.41 2.8 -3.3249999999999997 0 0 Z" fill="#000" fill-opacity="0.15" stroke-width="1.6"/><path d="M0 -1.14 L0 -8.075" stroke-width="0.95" opacity="0.6"/></g>
+    <g transform="translate(60 38.5) rotate(36)"><path d="M0 0 C-2.8 -3.3249999999999997 -2.52 -7.41 0 -9.5 C2.52 -7.41 2.8 -3.3249999999999997 0 0 Z" fill="#000" fill-opacity="0.15" stroke-width="1.6"/><path d="M0 -1.14 L0 -8.075" stroke-width="0.95" opacity="0.6"/></g>
+    <g transform="translate(48 42.5) rotate(-4)"><path d="M0 0 C-2.6 -3.15 -2.3400000000000003 -7.0200000000000005 0 -9 C2.3400000000000003 -7.0200000000000005 2.6 -3.15 0 0 Z" fill="#000" fill-opacity="0.16" stroke-width="1.6"/><path d="M0 -1.08 L0 -7.6499999999999995" stroke-width="0.95" opacity="0.6"/></g>
+    <path d="M66 85 L66.5 80.5 C66.5 79 73.5 79 73.5 80.5 L74 85 Z" fill="#000" fill-opacity="0.15" stroke-width="1.8"/>
+    <path d="M67.5 81 q2 1.4 4.5 0" stroke-width="1.05" opacity="0.6"/>
+    <path d="M27 84.5 q-2.6 -4 -2 -7 M32.5 85.5 q-2 -3.4 0.8 -6" stroke-width="1.5" opacity="0.8"/>
+    <path d="M61 84.5 q2.6 -4 2 -7 M55.5 85.5 q2 -3.4 -0.8 -6" stroke-width="1.5" opacity="0.8"/>
+  </g>
+  <circle cx="32" cy="80" r="1.4" fill="#000" fill-opacity="0.35"/>
+  <circle cx="60" cy="80.5" r="1.4" fill="#000" fill-opacity="0.3"/>
+</svg>

@@ -1,7 +1,7 @@
 // Pure focus-session lifecycle and heartbeat helpers for the focus garden. No
 // herdr or gpui imports and no user-facing words: views format their results
 // through strings.js.
-import { clampMinutes, tierForMinutes } from "./plant.js";
+import { clampMinutes, cleanSpecies, tierForMinutes } from "./plant.js";
 import { dayOf, newId } from "./text.js";
 
 export const BREAK_MINUTES = 5;
@@ -13,7 +13,7 @@ export const HEARTBEAT_GAP_MS = 20000;
 // at most this often keeps the persisted gap under HEARTBEAT_GAP_MS.
 export const HEARTBEAT_SAVE_MS = 15000;
 
-export function createFocus({ minutes, todoId = null, todoText = null, now = Date.now(), rand = Math.random }) {
+export function createFocus({ minutes, todoId = null, todoText = null, now = Date.now(), species = "oak", rand = Math.random }) {
   const planned = clampMinutes(minutes);
   return {
     id: newId("s", now, rand),
@@ -24,7 +24,7 @@ export function createFocus({ minutes, todoId = null, todoText = null, now = Dat
     startedAt: now,
     endsAt: now + planned * 60000,
     tier: tierForMinutes(planned),
-    species: "oak",
+    species: cleanSpecies(species),
     lastSeenAt: now,
   };
 }
@@ -100,7 +100,7 @@ export function makeSession(active, now, result, cause = null) {
     cause,
     todoId: active.todoId ?? null,
     todoText: active.todoText ?? null,
-    species: active.species ?? "oak",
+    species: cleanSpecies(active.species),
     tier: active.tier ?? tierForMinutes(active.plannedMinutes),
   };
 }

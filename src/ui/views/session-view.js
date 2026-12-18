@@ -5,7 +5,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
   TIERS,
-  plantArtForTier,
+  plantArt,
   stageForRatio,
   tierForStage,
   tierSize,
@@ -41,7 +41,7 @@ export function renderFocus(v, a) {
         .h(82)
         .items_center()
         .justify_center()
-        .child(svg(plantArtForTier(tierForStage(stage))).size(tierSize(tierKey)).flex_none().text_color(S.plant)),
+        .child(svg(plantArt(tierForStage(stage), a.species)).size(tierSize(tierKey)).flex_none().text_color(S.plant)),
     )
     .child(div().text_size(31).font_semibold().text_color(S.text).child(formatClock(remainingMs(a, v.now))))
     .child(bar);
@@ -140,7 +140,7 @@ export function renderDone(v) {
         .h(84)
         .items_center()
         .justify_center()
-        .child(svg(plantArtForTier(tierKey)).size(Math.min(84, tierSize(tierKey) + 8)).flex_none().text_color(S.plant)),
+        .child(svg(plantArt(tierKey, s.species)).size(Math.min(84, tierSize(tierKey) + 8)).flex_none().text_color(S.plant)),
     )
     .child(div().text_size(14).font_semibold().text_color(S.text).child(L.t("done.title")))
     .child(div().text_size(11).text_color(S.dim).child(L.t("done.line", s.plannedMinutes, L.t("tier." + tierKey))));

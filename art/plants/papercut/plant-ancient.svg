@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<path d="M13 85.5 C28 79.8 68 79.8 83 85.5 C70 89 26 89 13 85.5 Z" fill="#000" fill-opacity="0.26"/>
+  <path d="M37.5 85.5 C41 79 41.5 72 42.5 65 L53.5 65 C54.5 72 55 79 58.5 85.5 Z M44.3 81.5 V75.5 A3.7 3.7 0 0 1 51.7 75.5 V81.5 Z" fill="#000" fill-opacity="0.87" fill-rule="evenodd"/>
+  <path d="M39 84.8 C33 84.2 28 82.6 24 80 M57 84.8 C63 84.2 68 82.6 72 80" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.87"/>
+  <path d="M43.5 67.5 C37.5 63 32.5 57.5 29 51 M52.5 67.5 C58.5 63 63.5 57.5 67 51 M48 67 V56" fill="none" stroke="#000" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.87"/>
+  <path d="M48 5 C40.5 5 34 9 31.5 15.5 C22.5 13.5 13 19.5 13 28.5 C6 32.5 3.5 42 8 49 C8 57.5 16.5 63 25 61 C29 66.5 37 69 43.5 66.5 C46 68.5 50 68.5 52.5 66.5 C59 69 67 66.5 71 61 C79.5 63 88 57.5 88 49 C92.5 42 90 32.5 83 28.5 C83 19.5 73.5 13.5 64.5 15.5 C62 9 55.5 5 48 5 Z M35.04 30.4 A9.5 9.5 0 1 0 35.04 47.6 A8.6 8.6 0 0 1 35.04 30.4 Z M40.4 35 A7.6 7.6 0 1 0 55.6 35 A7.6 7.6 0 1 0 40.4 35 Z M66.86 20.36 L67.81 24.63 L72.11 25.42 L68.34 27.64 L68.91 31.97 L65.64 29.07 L61.69 30.96 L63.44 26.95 L60.43 23.78 L64.78 24.2 Z M55.73 47.86 L56.29 50.75 L59.16 51.42 L56.59 52.85 L56.84 55.77 L54.69 53.77 L51.98 54.92 L53.22 52.25 L51.29 50.03 L54.21 50.38 Z M73 43.4 Q73.72 46.28 76.6 47 Q73.72 47.72 73 50.6 Q72.28 47.72 69.4 47 Q72.28 46.28 73 43.4 Z M28 21.5 Q28.6 23.9 31 24.5 Q28.6 25.1 28 27.5 Q27.4 25.1 25 24.5 Q27.4 23.9 28 21.5 Z M35.8 53 A2.2 2.2 0 1 0 40.2 53 A2.2 2.2 0 1 0 35.8 53 Z M18.5 51 A2 2 0 1 0 22.5 51 A2 2 0 1 0 18.5 51 Z M74.3 35.5 A2.2 2.2 0 1 0 78.7 35.5 A2.2 2.2 0 1 0 74.3 35.5 Z M38 21 A2 2 0 1 0 42 21 A2 2 0 1 0 38 21 Z M60.4 56 A1.6 1.6 0 1 0 63.6 56 A1.6 1.6 0 1 0 60.4 56 Z M46 53.6 Q46.48 55.52 48.4 56 Q46.48 56.48 46 58.4 Q45.52 56.48 43.6 56 Q45.52 55.52 46 53.6 Z" fill="#000" fill-opacity="0.82" fill-rule="evenodd"/>
+  <path d="M48 27.4 V42.6 M40.4 35 H55.6" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"/>
+  <circle cx="50.5" cy="78.6" r="1.1" fill="#000" fill-opacity="0.85"/>
+  <path d="M56.5 85.5 L60.9 68 M61.4 85.5 L65.8 68" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.82"/>
+  <path d="M57.8 81.8 L62.2 81.8 M58.5 78.6 L62.9 78.6 M59.2 75.4 L63.6 75.4 M59.9 72.2 L64.3 72.2" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.78"/>
+  <!-- hanging stars -->
+  <path d="M20 62 V66.5 M76 59.5 V64.5" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.74"/>
+  <path d="M20 66.2 Q20.76 69.24 23.8 70 Q20.76 70.76 20 73.8 Q19.24 70.76 16.2 70 Q19.24 69.24 20 66.2 Z" fill="#000" fill-opacity="0.72"/>
+  <path d="M76 64 Q76.8 67.2 80 68 Q76.8 68.8 76 72 Q75.2 68.8 72 68 Q75.2 67.2 76 64 Z" fill="#000" fill-opacity="0.72"/>
+  <path d="M11.5 9.5 Q12.1 11.9 14.5 12.5 Q12.1 13.1 11.5 15.5 Q10.9 13.1 8.5 12.5 Q10.9 11.9 11.5 9.5 Z" fill="#000" fill-opacity="0.58"/>
+  <path d="M90 57.6 Q90.48 59.52 92.4 60 Q90.48 60.48 90 62.4 Q89.52 60.48 87.6 60 Q89.52 59.52 90 57.6 Z" fill="#000" fill-opacity="0.48"/>
+  <!-- ringed planet -->
+  <path d="M79.6 12.5 A4.4 4.4 0 1 0 88.4 12.5 A4.4 4.4 0 1 0 79.6 12.5 Z" fill="#000" fill-opacity="0.8"/>
+  <ellipse cx="84" cy="12.5" rx="8.4" ry="2.3" transform="rotate(-22 84 12.5)" fill="none" stroke="#000" stroke-width="1.7" stroke-opacity="0.78"/>
+  <!-- birds -->
+  <path d="M8.5 19 q2.9 -2.5 5.2 -0.4 q2.3 -2.1 5.2 -0.4 q-2.5 2.7 -5.2 1 q-2.7 1.7 -5.2 -0.2 Z" fill="#000" fill-opacity="0.68"/>
+  <path d="M26 8.5 q2.2 -1.9 4 -0.3 q1.8 -1.6 4 -0.3 q-2 2 -4 0.8 q-2 1.2 -4 -0.2 Z" fill="#000" fill-opacity="0.56"/>
+  <!-- wisp -->
+  <path d="M70 67.5 C74.4 72 75.8 76.2 72.8 79.2 C70.9 78.3 69.9 78.3 68 79.2 C65 76.2 66.4 72 70 67.5 Z M67.95 74.5 A0.85 0.85 0 1 0 69.65 74.5 A0.85 0.85 0 1 0 67.95 74.5 Z M70.35 74.5 A0.85 0.85 0 1 0 72.05 74.5 A0.85 0.85 0 1 0 70.35 74.5 Z" fill="#000" fill-opacity="0.78" fill-rule="evenodd"/>
+  <!-- mushrooms -->
+  <path d="M78.5 83 C79.4 78 86.6 78 87.5 83 Z M80.5 81.2 A0.7 0.7 0 1 0 81.9 81.2 A0.7 0.7 0 1 0 80.5 81.2 Z M84 80.8 A0.6 0.6 0 1 0 85.2 80.8 A0.6 0.6 0 1 0 84 80.8 Z" fill="#000" fill-opacity="0.75" fill-rule="evenodd"/>
+  <path d="M82 83 V85.4 M84.4 83 V85.2" fill="none" stroke="#000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.82"/>
+  <path d="M24 84 q-2.8 -4.4 -2.2 -7.8 M31 86.2 q-2 -3.8 1 -6.8 M74 86 q2 -3.6 -0.8 -6.2 M64 84.4 q2.4 -4 2 -7" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.62"/>
+  <circle cx="8" cy="38" r="1.5" fill="#000" fill-opacity="0.42"/>
+  <circle cx="56" cy="9.5" r="1.4" fill="#000" fill-opacity="0.4"/>
+</svg>

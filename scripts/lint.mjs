@@ -6,7 +6,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TIERS, plantArtForTier } from "../src/focus/plant.js";
+import { TIERS, SPECIES_IDS, plantArt, plantWitheredArt } from "../src/focus/plant.js";
 import { IMPORT_RE, findImportCycles, viewStateWrites } from "./lint-rules.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -30,7 +30,7 @@ const entries = async (dir, ok) =>
 
 // Sources may live in nested folders under src/; tests and scripts have
 // their own scanners and are not part of the mod's runtime graph.
-const SKIP = new Set([".git", "node_modules", "tests", "scripts", "coverage"]);
+const SKIP = new Set([".git", "node_modules", "tests", "scripts", "coverage", "art"]);
 const walk = async (dir, ok) => {
   const out = [];
   for (const e of await fs.readdir(dir, { withFileTypes: true })) {
@@ -242,6 +242,20 @@ for (const folder of ["art", "icons"]) {
     if (name.endsWith(".svg")) assets.push(folder + "/" + name);
   }
 }
+for (const id of SPECIES_IDS) {
+  if (id === "oak") continue;
+  const dir = path.join(root, "art/plants", id);
+  let names;
+  try {
+    names = await fs.readdir(dir);
+  } catch (e) {
+    fail(dir, "missing species artwork folder");
+    continue;
+  }
+  for (const name of names) {
+    if (name.endsWith(".svg")) assets.push("art/plants/" + id + "/" + name);
+  }
+}
 const named = new Set();
 for (const file of sources) {
   const v = views(text.get(file));
@@ -256,7 +270,17 @@ for (const file of sources) {
     for (const m of s.matchAll(/[\w-]+\.svg/g)) mentioned.add(m[0]);
   }
 }
-const dynamic = new Set(Object.keys(TIERS).map((tier) => path.basename(plantArtForTier(tier))));
+const dynamic = new Set();
+for (const id of SPECIES_IDS) {
+  for (const tier of Object.keys(TIERS)) {
+    const rel = plantArt(tier, id).replace("mods/todo-forest/", "");
+    dynamic.add(path.basename(rel));
+    if (!assets.includes(rel)) fail(path.join(root, rel), "missing artwork for " + id + "/" + tier);
+  }
+  const withered = plantWitheredArt(id).replace("mods/todo-forest/", "");
+  dynamic.add(path.basename(withered));
+  if (!assets.includes(withered)) fail(path.join(root, withered), "missing withered artwork for " + id);
+}
 for (const asset of assets) {
   const base = path.basename(asset);
   if (!mentioned.has(base) && !dynamic.has(base)) fail(path.join(root, asset), "artwork nothing refers to");

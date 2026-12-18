@@ -33,6 +33,7 @@ walk(path.join(root, "src"));
 // family completely.
 const FAMILIES = {
   "tier.": 4,
+  "species.": 21,
   "focus.mode.": 3,
   "ed.freq.": 4,
   "ed.everyPost.": 4,

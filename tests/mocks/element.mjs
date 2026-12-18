@@ -103,7 +103,7 @@ export function createElement(tag, extra = {}) {
       if (prop === "on_window_mouse_move") return (fn) => { t.handlers.winMove.push(fn); return self; };
       if (prop === "on_window_mouse_up") return (btn, fn) => { t.handlers.winUp[btn] = fn; return self; };
       if (prop === "on_key_down") return (fn) => { t.handlers.keyDown.push(fn); return self; };
-      if (prop === "hover") return () => self;
+      if (prop === "hover") return (fn) => { record("hover", [fn]); return self; };
       if (prop === "tooltip") {
         return (text) => {
           // The real kit only binds a tooltip built from text.

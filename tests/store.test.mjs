@@ -156,7 +156,7 @@ test("normalizeState sanitises every field", () => {
     },
     now,
   );
-  assert.deepEqual(st.settings, { mode: "manual", sound: false, lastMinutes: 180, lang: "zh", hideNotDue: true, syncPeriodHours: 24 });
+  assert.deepEqual(st.settings, { mode: "manual", sound: false, lastMinutes: 180, lang: "zh", hideNotDue: true, syncPeriodHours: 24, species: "oak" });
   assert.equal(st.active, null);
   assert.equal(st.pendingTodoId, null);
   assert.equal(st.todos.length, 1);
@@ -177,6 +177,37 @@ test("normalizeState sanitises every field", () => {
   assert.deepEqual(st.archive, [{ month: "2026-11", grown: 2, withered: 0, minutes: 50 }]);
   assert.deepEqual(st.streak, { current: 0, longest: 4, lastDay: null });
   assert.deepEqual(st.totals, { trees: 9, withered: 0, minutes: 2 });
+});
+
+test("normalizeState keeps known species and falls back to oak for settings, active and history", () => {
+  assert.equal(defaultState().settings.species, "oak");
+  assert.equal(normalizeState({ settings: { species: "dream" } }).settings.species, "dream");
+  for (const bad of ["nope", 7, null, undefined]) {
+    assert.equal(normalizeState({ settings: { species: bad } }).settings.species, "oak");
+  }
+  const now = at(2026, 12, 17, 12);
+  const focus = (extra = {}) => ({
+    kind: "focus",
+    id: "s1",
+    startedAt: now,
+    endsAt: now + 60000,
+    plannedMinutes: 25,
+    ...extra,
+  });
+  assert.equal(normalizeState({ active: focus({ species: "almanac" }) }, now).active.species, "almanac");
+  assert.equal(normalizeState({ active: focus({ species: "nope" }) }, now).active.species, "oak");
+  assert.equal(normalizeState({ active: focus() }, now).active.species, "oak");
+  const hist = normalizeState(
+    {
+      sessions: [
+        { kind: "focus", date: "2026-12-17", result: "grown", plannedMinutes: 25, species: "papercut" },
+        { kind: "focus", date: "2026-12-16", result: "grown", plannedMinutes: 25, species: "nope" },
+        { kind: "focus", date: "2026-12-15", result: "grown", plannedMinutes: 25 },
+      ],
+    },
+    now,
+  );
+  assert.deepEqual(hist.sessions.map((s) => s.species), ["papercut", "oak", "oak"]);
 });
 
 test("normalizeState clamps the sync period setting to supported hours", () => {

@@ -15,6 +15,10 @@ import {
   stageForRatio,
   tierForStage,
   plantArtForTier,
+  SPECIES_IDS,
+  cleanSpecies,
+  plantArt,
+  plantWitheredArt,
   angleForMinutes,
   minutesFromAngle,
   angleFromPoint,
@@ -167,6 +171,50 @@ test("focus stages and tiers map to the tinted plant drawings", () => {
   assert.equal(plantArtForTier("unknown"), "mods/todo-forest/art/plant-tree.svg");
 });
 
+test("species catalog maps every tree to its five stage drawings", () => {
+  assert.deepEqual(SPECIES_IDS, [
+    "botanical",
+    "geometric",
+    "storybook",
+    "folk",
+    "conifer",
+    "almanac",
+    "dream",
+    "papercut",
+    "pine",
+    "willow",
+    "baobab",
+    "ginkgo",
+    "maple",
+    "cherry",
+    "wisteria",
+    "bamboo",
+    "sunflower",
+    "ghost",
+    "moon",
+    "treehouse",
+    "oak",
+  ]);
+  assert.equal(cleanSpecies("dream"), "dream");
+  assert.equal(cleanSpecies("oak"), "oak");
+  for (const bad of ["nope", "", null, undefined, 7]) assert.equal(cleanSpecies(bad), "oak");
+  const prefix = "mods/todo-forest/art/plants/almanac/plant-";
+  assert.equal(plantArt("seedling", "almanac"), prefix + "seedling.svg");
+  assert.equal(plantArt("sapling", "almanac"), prefix + "sapling.svg");
+  assert.equal(plantArt("big", "almanac"), prefix + "tree.svg");
+  assert.equal(plantArt("ancient", "almanac"), prefix + "ancient.svg");
+  assert.equal(plantArt("unknown", "almanac"), prefix + "tree.svg");
+  assert.equal(plantArt("big", "nope"), "mods/todo-forest/art/plant-tree.svg");
+  assert.equal(plantWitheredArt("almanac"), prefix + "withered.svg");
+  assert.equal(plantArt("big", "pine"), "mods/todo-forest/art/plants/pine/plant-tree.svg");
+  assert.equal(plantArt("ancient", "wisteria"), "mods/todo-forest/art/plants/wisteria/plant-ancient.svg");
+  assert.equal(plantWitheredArt("treehouse"), "mods/todo-forest/art/plants/treehouse/plant-withered.svg");
+  assert.equal(cleanSpecies("treehouse"), "treehouse");
+  assert.equal(plantWitheredArt(), "mods/todo-forest/art/plant-withered.svg");
+  assert.equal(plantWitheredArt("nope"), "mods/todo-forest/art/plant-withered.svg");
+  assert.equal(plantArt("sapling"), "mods/todo-forest/art/plant-sapling.svg");
+});
+
 test("angleForMinutes maps 5..180 to 0..350 degrees clockwise from the top", () => {
   assert.equal(angleForMinutes(5), 0);
   assert.equal(angleForMinutes(25), 40);
@@ -254,6 +302,20 @@ test("createFocus snaps minutes onto the dial grid", () => {
   assert.equal(createFocus({ minutes: 27 }).plannedMinutes, 25);
   assert.equal(createFocus({ minutes: 999 }).plannedMinutes, 180);
   assert.equal(createFocus({ minutes: 0 }).plannedMinutes, 5);
+});
+
+test("createFocus and makeSession carry the chosen species and fall back to oak", () => {
+  const now = at(2026, 12, 17, 9, 30);
+  assert.equal(createFocus({ minutes: 25, now }).species, "oak");
+  const dream = createFocus({ minutes: 25, now, species: "dream" });
+  assert.equal(dream.species, "dream");
+  assert.equal(createFocus({ minutes: 25, now, species: "evil" }).species, "oak");
+  assert.equal(makeSession(dream, now + 25 * 60000, "grown").species, "dream");
+  assert.equal(makeSession(createFocus({ minutes: 25, now }), now + 25 * 60000, "grown").species, "oak");
+  const { species: omitted, ...legacy } = dream;
+  assert.equal(omitted, "dream");
+  assert.equal(makeSession(legacy, now + 25 * 60000, "grown").species, "oak");
+  assert.equal(makeSession({ ...legacy, species: "evil" }, now + 25 * 60000, "withered", "left").species, "oak");
 });
 
 test("createBreak is 5 minutes and has no todo", () => {
