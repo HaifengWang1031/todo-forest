@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2.4.9 — 2026-12-18
+
+### 最终复评收尾
+
+- `tests/entry.test.mjs` 的 toggle 用例补上点击标签栏按钮 `tf-toggle` 的断言（触发 `layout.toggle` 隐藏 `focus-panel`），`toggle.js` 的函数覆盖率由 85.71% 升到 100%（lines 100% / branches 96.30%）。
+- 更正 CHANGELOG 2.4.6 条目的 README 体积为当时实测的 7.2 千字符（12.7 KB）；2.4.7 条目的覆盖表述明确为 `toggle.js` lines 100%。
+- 本轮无源码改动；lint、269 项测试、覆盖率、`scripts/ci.sh` 与无声明文件干净副本验证通过。
+
 ## 2.4.8 — 2026-12-18
 
 ### 实机验证收尾
@@ -18,7 +26,7 @@
 
 ### 测试与验证
 
-- `node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`node --test tests/` **269/269 通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`，共 32 个顶层测试模块）；`npm run coverage` 通过（约 99.4 / 91.3 / 97.5，`main.js` 100%，`toggle.js` 100%）；`bash scripts/ci.sh` 全部通过。
+- `node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`node --test tests/` **269/269 通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`，共 32 个顶层测试模块）；`npm run coverage` 通过（约 99.4 / 91.3 / 97.5，`main.js` 100%，`toggle.js` lines 100%）；`bash scripts/ci.sh` 全部通过。
 - 不含 `gpui-kit.d.ts` 的干净副本上，守卫从 `tests/mocks/kit-methods.txt` 加载并通过 269 项测试，确认新克隆与 CI 的校验强度不降级。
 - 实机确认与提交邮箱：6 项实机验证随后由用户确认通过（见 2.4.8）；Git 提交作者邮箱是否改为 GitHub noreply 仍待用户提供地址。
 
@@ -42,7 +50,7 @@
 
 ### 文档
 
-- README 由 111 行 / 17 KB 精简至 100 行 / 约 7.4 千字符（13.0 KB）；Habitica 详细行为（连接与显示、触发时机、同步范围与冲突、凭据与运行时细节）拆到 `docs/habitica.md`（33 行 / 约 3.3 千字符，7.0 KB）；更新目录表、命令、覆盖率门槛、CI、许可证与生成文件说明。
+- README 由 111 行 / 17 KB 精简至 100 行 / 约 7.2 千字符（12.7 KB）；Habitica 详细行为（连接与显示、触发时机、同步范围与冲突、凭据与运行时细节）拆到 `docs/habitica.md`（33 行 / 约 3.3 千字符，7.0 KB）；更新目录表、命令、覆盖率门槛、CI、许可证与生成文件说明。
 
 ### 测试与验证
 

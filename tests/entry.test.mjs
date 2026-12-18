@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
-import { makeCx, resetMock, tempHome, waitFor } from "./helpers.mjs";
+import { click, makeCx, resetMock, tempHome, waitFor } from "./helpers.mjs";
 import { createElement, declarationGuard } from "./mocks/element.mjs";
 
 const TodoForest = (await import("../main.js")).default;
@@ -23,6 +23,9 @@ test("main: props role toggle selects Toggle and renders through it", async () =
     assert.ok(app.view instanceof Toggle);
     const tree = app.render(cx);
     assert.equal(tree.tag, "h_flex");
+    assert.equal(g.layout.children[0].hidden, false);
+    click(tree, "tf-toggle", cx);
+    assert.equal(g.layout.children[0].hidden, true);
     await app.close(cx);
   } finally {
     await fs.rm(home, { recursive: true, force: true });

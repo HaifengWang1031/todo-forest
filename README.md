@@ -81,11 +81,11 @@ npm run ci        # 语法 + lint + 测试 + 覆盖率 + herdr-app check（未�
 
 `tests/helpers.mjs` 提供 mock 的 herdr 宿主与 gpui 上下文，`bootPanel` 在临时 home 中加载 panel 并预置状态或凭据（可替换 `globalThis.fetch`）；`tests/fake-habitica.mjs` 是共享内存 Habitica（任务、checklist、限流与错误注入）与把真实客户端请求接到它的假 fetch。mock 构件按声明校验元素方法名：本地存在 `gpui-kit.d.ts`（由 gpui-shell 生成并写入 `.gitignore`）时解析它，否则回退到冻结的 `tests/mocks/kit-methods.txt` 方法名快照，因此新克隆与 CI 仍会拦住 kit 未声明的方法调用；两者都不存在时才跳过校验。`tooltip()` 只接受字符串，其余事件、树结构与行为测试照常运行。
 
-`tests/` 顶层共 32 个 `.mjs`：28 个 `*.test.mjs`（合计 269 项）与 4 个辅助模块（`helpers`/`fake-habitica`/`loader`/`fixtures`），`tests/mocks/` 另有 4 个 mock 模块与方法名快照 `kit-methods.txt`；lint 输出分别显示 `28 test files, 4 test helpers`。当前覆盖率实测约 lines 99.4%、branches 91.3%、functions 97.5%（多次运行略有波动，门槛 95/88/90）。
+`tests/` 顶层共 32 个 `.mjs`：28 个 `*.test.mjs`（合计 269 项）与 4 个辅助模块（`helpers`/`fake-habitica`/`loader`/`fixtures`），`tests/mocks/` 另有 4 个 mock 模块与方法名快照 `kit-methods.txt`；lint 输出分别显示 `28 test files, 4 test helpers`。当前覆盖率实测约 lines 99.4%、branches 91.3%、functions 97.6%（多次运行略有波动，门槛 95/88/90）。
 
 `node scripts/bench.mjs --json` 输出机器可读结果：每项默认 3 次采样（`--samples=N` 指定 1–7 次），包含中位数 `ms` 与 `min`/`max`，首次绘制为单次并标明包含 JIT 预热，顶层含 `samples`。在 mock 宿主里，300 条待办、40 个每日任务、720 条会话时，一次重绘稳定后量级约 2–4 ms（首次含 JIT 约 7–11 ms），缓存后的每日行计算约 0.05–0.10 ms（重算约 0.55–0.70 ms，约快 8–11 倍），保存 415 KB 状态约 1–4 ms；这些数字随机器负载波动，精确值以当次 `--json` 输出的 median/min/max 为准，且为 mock 元素树数字，不含真实 GPUI 布局与绘制。
 
-**验证状态**：全仓 **269 项测试通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`）；`node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`npm run coverage` 通过（实测约 99.4/91.3/97.5）；`bash scripts/ci.sh` 与 `herdr-app check` 通过；`herdr-app status` 的 `errors` 为空。真实运行时已验证凭据保存（`habitica.json` 0600、数据目录 0700）、连接与手动同步成功（5 条每日任务关联、时区 `-480`）；实机检查了周期步进、开关、分段选择与文字链接的按压反馈。用户于 2026-12-18 在真实 Herdr 中确认浅色外观、英文界面、归档展开、周期定时触发、重连换账号界面与真实 429 限流均正常；仓库未保存新增截图。
+**验证状态**：全仓 **269 项测试通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`）；`node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`npm run coverage` 通过（实测约 99.4/91.3/97.6）；`bash scripts/ci.sh` 与 `herdr-app check` 通过；`herdr-app status` 的 `errors` 为空。真实运行时已验证凭据保存（`habitica.json` 0600、数据目录 0700）、连接与手动同步成功（5 条每日任务关联、时区 `-480`）；实机检查了周期步进、开关、分段选择与文字链接的按压反馈。用户于 2026-12-18 在真实 Herdr 中确认浅色外观、英文界面、归档展开、周期定时触发、重连换账号界面与真实 429 限流均正常；仓库未保存新增截图。
 
 更早版本与修复记录见 [CHANGELOG.md](CHANGELOG.md)。
 
