@@ -2,27 +2,29 @@
 // the schedule editor, then the Habitica editor, then a confirmation. The
 // panel root forwards key events here.
 
-import * as inputs from "../ui/inputs.js";
+import * as inputs from "../tasks/inputs.js";
 import * as habiticaActions from "../habitica/habitica-actions.js";
 import { clearConfirmations } from "../actions/ui-actions.js";
 
 export function handleKeyDown(app, event, cx) {
   if (event?.keystroke !== "escape") return;
-  if (app.ui.renaming) {
+  const ui = app.ui;
+  if (ui.renaming) {
     inputs.cancelRename(app);
-  } else if (app.ui.editor) {
-    app.ui.editor = null;
-  } else if (app.ui.editingHabitica) {
+  } else if (ui.editor) {
+    ui.editor = null;
+  } else if (ui.habitica.editingHabitica) {
     habiticaActions.cancelEditHabitica(app, cx);
     cx.stop_propagation();
     return;
   } else if (
-    app.ui.confirmGiveUp ||
-    app.ui.confirmClear ||
-    app.ui.confirmRestore ||
-    app.ui.confirmDisconnect
+    ui.confirmGiveUp ||
+    ui.settings.confirmClear ||
+    ui.settings.confirmRestore ||
+    ui.habitica.confirmDisconnect
   ) {
     clearConfirmations(app);
+    if (ui.habitica.confirmDisconnect) habiticaActions.cancelDisconnect(app);
   } else {
     return;
   }

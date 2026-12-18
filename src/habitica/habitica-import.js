@@ -2,7 +2,8 @@
 // remote tasks with the same text, import the remaining open remote todos
 // and dailies, then batch-create remote tasks for local ones still unlinked.
 
-import { NOTE_LIMIT, cleanText, newId, normalizeRepeat } from "../core/timer.js";
+import { NOTE_LIMIT, cleanText, newId } from "../focus/text.js";
+import { normalizeRepeat } from "../focus/recurrence.js";
 import {
   dailyCreatePayload,
   dailyRemoteSnapshot,

@@ -11,6 +11,8 @@ import { dayKey, makeCx, resetMock, runAfterTimers, tempHome, waitFor } from "./
 import { COMPLETE_REQUEST_KEY, LANG_KEY } from "../src/app/shared-keys.js";
 
 const Panel = (await import("../src/app/panel.js")).default;
+const inputs = await import("../src/tasks/inputs.js");
+const uiActions = await import("../src/actions/ui-actions.js");
 
 const baseState = () => ({
   version: 3,
@@ -85,10 +87,28 @@ async function bootBase(name) {
   };
 }
 
-test("panel: lookups, caches, language publication and input delegates", async () => {
+test("panel: lookups, caches, language publication and input helpers", async () => {
   const ctx = await bootBase("lookups");
   try {
     const { panel, cx, g } = ctx;
+    for (const name of [
+      "habitica",
+      "sync",
+      "loadHabitica",
+      "applyHabiticaCredentials",
+      "clearHabiticaCredentials",
+      "startSync",
+      "beginDisconnect",
+      "endDisconnect",
+      "waitForPass",
+      "openRename",
+      "toggleExpand",
+      "forgetItem",
+      "rebuildInputs",
+      "toggleEditor",
+    ]) {
+      assert.equal(name in panel, false, "panel no longer forwards " + name);
+    }
     assert.equal(panel.todoById("missing"), null);
     assert.equal(panel.todoById("t1").text, "写周报");
     assert.equal(panel.dailyById("missing"), null);
@@ -103,22 +123,22 @@ test("panel: lookups, caches, language publication and input delegates", async (
     panel.publishLang();
     assert.equal(g.shared.get(LANG_KEY), "zh");
 
-    panel.toggleEditor("daily", "d1", cx);
+    uiActions.toggleEditor(panel, "daily", "d1", cx);
     assert.deepEqual(panel.ui.editor, { kind: "daily", id: "d1" });
-    panel.toggleEditor("daily", "d1", cx);
+    uiActions.toggleEditor(panel, "daily", "d1", cx);
     assert.equal(panel.ui.editor, null);
 
-    panel.openRename("todo", "t1", cx);
+    inputs.openRename(panel, "todo", "t1", cx);
     assert.deepEqual(panel.ui.renaming, { kind: "todo", id: "t1" });
-    panel.toggleExpand("todo", "t1", cx);
+    inputs.toggleExpand(panel, "todo", "t1", cx);
     assert.equal(panel.ui.expanded["todo:t1"], true);
     panel.ui.editor = { kind: "todo", id: "t1" };
-    panel.forgetItem("todo", "t1");
+    uiActions.forgetItem(panel, "todo", "t1");
     assert.equal(panel.ui.expanded["todo:t1"], undefined);
     assert.equal(panel.ui.renaming, null);
     assert.equal(panel.ui.editor, null);
 
-    panel.rebuildInputs();
+    inputs.rebuildInputs(panel);
     assert.equal(panel.inputLang, "zh");
     panel.tick(cx);
     assert.ok(panel.render(cx));
@@ -208,23 +228,23 @@ test("panel: mutate, undo, expiry, save failure banner and retry", async () => {
     await panel.store.whenSaved();
     assert.equal(panel.saveError, null);
 
-    panel.ui.backupDone = true;
+    panel.ui.settings.backupDone = true;
     panel.commit(cx);
     await panel.store.whenSaved();
-    assert.equal(panel.ui.backupDone, false);
+    assert.equal(panel.ui.settings.backupDone, false);
   } finally {
     await ctx.cleanup();
   }
 });
 
-test("panel: Habitica delegates and close tolerate a vanished host", async () => {
+test("panel: Habitica controller use and close tolerate a vanished host", async () => {
   const ctx = await bootBase("close");
   const { panel, home } = ctx;
-  panel.applyHabiticaCredentials({ userId: "user_12345678", apiToken: "secret_token_abc" }, { resetMeta: true });
-  assert.equal(panel.habitica.status, "ready");
-  assert.equal(panel.habitica.maskedId, "user…5678");
-  panel.clearHabiticaCredentials();
-  assert.equal(panel.habitica.status, "missing");
+  panel.habiticaController.apply({ userId: "user_12345678", apiToken: "secret_token_abc" }, { resetMeta: true });
+  assert.equal(panel.habiticaController.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.maskedId, "user…5678");
+  panel.habiticaController.clear();
+  assert.equal(panel.habiticaController.habitica.status, "missing");
   await panel.store.whenSaved();
 
   panel.dialFocus.release = () => {

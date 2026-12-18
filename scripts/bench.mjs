@@ -9,14 +9,14 @@
 import * as fs from "node:fs/promises";
 import { bootPanel, dayKey } from "../tests/helpers.mjs";
 import { bigState } from "../tests/fixtures.mjs";
-import { groupByDay } from "../src/core/stats.js";
+import { groupByDay } from "../src/focus/stats.js";
 import {
   dailyDoneOnDay,
   dailyDueOnDay,
   dailyScheduleSpec,
   dailyStreakOnDay,
   dailySubDoneOnDay,
-} from "../src/core/timer.js";
+} from "../src/focus/recurrence.js";
 
 const args = process.argv.slice(2);
 const asJson = args.includes("--json");
@@ -63,9 +63,9 @@ record("repaint, idle", sample(() => panel.render(cx), 40), "median of " + SAMPL
 record(
   "repaint, settings open",
   sample(() => {
-    panel.ui.showSettings = true;
+    panel.ui.settings.showSettings = true;
     panel.render(cx);
-    panel.ui.showSettings = false;
+    panel.ui.settings.showSettings = false;
   }, 20),
   "median of " + SAMPLES + " samples x 20 runs",
 );

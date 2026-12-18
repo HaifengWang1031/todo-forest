@@ -2,9 +2,10 @@
 // sub-items under a todo. Each function changes app.state and commits through
 // the panel, so persistence, undo and repaint stay in one place.
 
-import { MAX_SUB_ITEMS, NOTE_LIMIT, cleanText, newId } from "../core/timer.js";
+import { MAX_SUB_ITEMS, NOTE_LIMIT, cleanText, newId } from "../focus/text.js";
 import { rememberDeleted } from "../habitica/sync-state.js";
-import * as sessions from "./sessions.js";
+import * as sessions from "../focus/sessions.js";
+import { forgetItem } from "../actions/ui-actions.js";
 
 export function addTodo(app, cx) {
   if (app.loading) return;
@@ -77,7 +78,7 @@ export function deleteTodo(app, id, cx) {
       rememberDeleted(app.state, todo);
       app.state.todos = app.state.todos.filter((t) => t.id !== id);
       if (app.state.pendingTodoId === id) app.state.pendingTodoId = null;
-      app.forgetItem("todo", id);
+      forgetItem(app, "todo", id);
     },
     cx,
   );
@@ -104,7 +105,7 @@ export function clearDone(app, cx) {
     () => {
       for (const t of done) {
         rememberDeleted(app.state, t);
-        app.forgetItem("todo", t.id);
+        forgetItem(app, "todo", t.id);
       }
       app.state.todos = app.state.todos.filter((t) => !t.done);
     },

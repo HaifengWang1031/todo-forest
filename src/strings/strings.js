@@ -1,11 +1,11 @@
 // Every user-facing word in 专注花园 lives in one table per language: views
 // call L.t("key", ...args) and hold no text, so the interface follows the
-// settings language while pure modules (timer.js, stats.js, store.js,
-// derive.js, undo.js) stay free of words. Chinese is the default fallback.
+// settings language while pure modules (focus.js, plant.js, recurrence.js,
+// text.js, stats.js, store.js, derive.js, undo.js) stay free of words. Chinese is the default fallback.
 // The tables live in strings-zh.js and strings-en.js so each language file
 // stays small; this module holds the lookup, formatting and scheduling text.
 
-import { splitMinutes, weekdayIndex } from "../core/stats.js";
+import { splitMinutes, weekdayIndex } from "../focus/stats.js";
 import { ZH } from "./strings-zh.js";
 import { EN } from "./strings-en.js";
 
@@ -57,7 +57,7 @@ export function timeOfDay(ts, L) {
   return (h % 12 === 0 ? 12 : h % 12) + ":" + m + " " + L.t(h < 12 ? "fmt.am" : "fmt.pm");
 }
 
-// The short label on a daily's row, from timer.js's language-neutral spec.
+// The short label on a daily's row, from recurrence.js's language-neutral spec.
 export function scheduleText(spec, L) {
   if (!spec || spec.kind === "none") return L.t("sch.none");
   if (spec.kind === "daily") return spec.every === 1 ? L.t("sch.daily") : L.t("sch.dailyN", spec.every);

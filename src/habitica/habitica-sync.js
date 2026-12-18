@@ -4,7 +4,7 @@
 // missing remote ones (see habitica-import.js). No timers and no UI: the panel
 // decides when a pass runs and saves the state afterwards.
 
-import { cleanText } from "../core/timer.js";
+import { cleanText } from "../focus/text.js";
 import { localDayAt, remoteTaskId } from "./habitica-mapping.js";
 import { defaultSyncState } from "./sync-state.js";
 import { normalizeTimezoneOffset } from "./sync-normalize.js";

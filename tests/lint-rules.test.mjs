@@ -45,7 +45,7 @@ test("the view state rule catches app mutations but not reads or local declarati
   const code = "const { app } = v; const app = v.app; app.save(); const x = app.ui.mode;";
   assert.deepEqual(viewStateWrites(code), []);
   assert.deepEqual(viewStateWrites("app.notice = null;"), ["app.notice ="]);
-  assert.deepEqual(viewStateWrites("app.ui.showSettings = !open;"), ["app.ui.showSettings ="]);
+  assert.deepEqual(viewStateWrites("app.ui.settings.showSettings = !open;"), ["app.ui.settings.showSettings ="]);
   assert.deepEqual(viewStateWrites("app.sync.count += 1;"), ["app.sync.count +="]);
   assert.deepEqual(viewStateWrites("if (app.ui.x === 1) {}"), []);
   assert.deepEqual(viewStateWrites("app.ui.expanded[key] = true;"), ["app.ui.expanded[key] ="]);

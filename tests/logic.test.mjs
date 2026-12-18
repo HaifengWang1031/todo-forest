@@ -1,19 +1,70 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  TIERS, TIER_KEYS, MIN_MINUTES, MAX_MINUTES, STEP_MINUTES, DIAL_TICKS, DIAL_STEP_DEG,
-  TEXT_LIMIT, NOTE_LIMIT, MAX_SUB_ITEMS, DAILY_HISTORY_LIMIT, REPEAT_FREQS, REPEAT_EVERY_MAX, WEEKDAY_COUNT,
-  clampMinutes, cleanText, tierForMinutes, tierSize, dialPlant, stageForRatio, tierForStage, plantArtForTier,
-  formatClock, angleForMinutes, minutesFromAngle, angleFromPoint, signedAngleDelta, stepDialAngle, dialMinutesAtAngle,
-  createFocus, createBreak, remainingMs, progressRatio, lostFocus, isSleepGap, needsHeartbeat, heartbeatSaveDue,
-  HEARTBEAT_SAVE_MS, recoverPlan, makeSession,
-  dayOf, dailyDone, dailyDue, dailyDueOnDay, dailyStreak, toggleDailyDay, normalizeRepeat, dailyScheduleSpec,
-  dailySignature, normalizeSub, dailySubDone, toggleDailySub, newId,
-} from "../src/core/timer.js";
+  TIERS,
+  TIER_KEYS,
+  MIN_MINUTES,
+  MAX_MINUTES,
+  STEP_MINUTES,
+  DIAL_TICKS,
+  DIAL_STEP_DEG,
+  clampMinutes,
+  tierForMinutes,
+  tierSize,
+  dialPlant,
+  stageForRatio,
+  tierForStage,
+  plantArtForTier,
+  angleForMinutes,
+  minutesFromAngle,
+  angleFromPoint,
+  signedAngleDelta,
+  stepDialAngle,
+  dialMinutesAtAngle,
+} from "../src/focus/plant.js";
+import {
+  TEXT_LIMIT,
+  NOTE_LIMIT,
+  MAX_SUB_ITEMS,
+  cleanText,
+  formatClock,
+  dayOf,
+  newId,
+} from "../src/focus/text.js";
+import {
+  DAILY_HISTORY_LIMIT,
+  REPEAT_FREQS,
+  REPEAT_EVERY_MAX,
+  WEEKDAY_COUNT,
+  dailyDone,
+  dailyDue,
+  dailyDueOnDay,
+  dailyStreak,
+  toggleDailyDay,
+  normalizeRepeat,
+  dailyScheduleSpec,
+  dailySignature,
+  normalizeSub,
+  dailySubDone,
+  toggleDailySub,
+} from "../src/focus/recurrence.js";
+import {
+  createFocus,
+  createBreak,
+  remainingMs,
+  progressRatio,
+  lostFocus,
+  isSleepGap,
+  needsHeartbeat,
+  heartbeatSaveDue,
+  HEARTBEAT_SAVE_MS,
+  recoverPlan,
+  makeSession,
+} from "../src/focus/focus.js";
 import {
   shiftDay, isDayKey, weekdayIndex, daysInMonth, monthKey, recordGrown, recordWithered, displayStreak, lastDays,
   sessionsOn, groupByDay, daySummary, splitMinutes, foldSessions,
-} from "../src/core/stats.js";
+} from "../src/focus/stats.js";
 
 const at = (y, m, d, h = 12, mi = 0, s = 0) => new Date(y, m - 1, d, h, mi, s).getTime();
 const rep = (freq, extra = {}) => ({ freq, every: 1, days: [true, true, true, true, true, true, true], monthDay: 1, ...extra });

@@ -3,7 +3,7 @@
 import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { press } from "../ui.js";
-import { toggleSettings } from "../../actions/ui-actions.js";
+import { toggleSettings } from "../../actions/settings.js";
 
 function statusPill(v) {
   const { S, L, app } = v;
@@ -21,7 +21,7 @@ function statusPill(v) {
 
 function settingsButton(v) {
   const { S, L, app } = v;
-  const open = app.ui.showSettings;
+  const open = app.ui.settings.showSettings;
   return press(
     h_flex()
       .h(26)

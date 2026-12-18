@@ -10,7 +10,7 @@ import {
   dialMinutesAtAngle,
   minutesFromAngle,
   stepDialAngle,
-} from "../core/timer.js";
+} from "./plant.js";
 
 // Pointer angle around the dial centre, or null inside the dead zone around
 // the tree so a stray press in the middle does not jump the dial.

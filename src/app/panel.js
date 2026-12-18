@@ -1,23 +1,28 @@
 // Composition root for the 专注花园 panel. It owns the persisted state, the
-// timers, the undo stack and the command loop, and delegates rendering,
-// ticking, keyboard handling, sync scheduling and Habitica sync to focused
-// modules. Actions live in sessions.js / todos.js / dailies.js / settings.js /
+// timers, the undo stack and the command loop, and wires rendering, ticking,
+// keyboard handling, sync scheduling and Habitica sync to focused modules.
+// Actions live in sessions.js / todos.js / dailies.js / settings.js /
 // data-tools.js / habitica-actions.js, the sync controller in
-// habitica-controller.js and the drawing in the *-view.js modules.
+// habitica-controller.js and the drawing in the *-view.js modules; callers
+// hold the controller and the input helpers directly instead of forwarding
+// through the panel.
 
 import { checking, nextCommand, setShared, shared } from "herdr";
-import { clampMinutes, dayOf } from "../core/timer.js";
-import { summarizeDay } from "../core/stats.js";
+import { clampMinutes } from "../focus/plant.js";
+import { dayOf } from "../focus/text.js";
+import { summarizeDay } from "../focus/stats.js";
 import { createStore, defaultState } from "../core/store.js";
 import { createStrings } from "../strings/strings.js";
 import { preserveUndoSync } from "../habitica/sync-state.js";
+import { defaultHabiticaUi } from "../habitica/habitica-form.js";
+import { defaultSettingsUi } from "../actions/settings.js";
 import { UNDO_TTL_MS, applyUndo, createUndo } from "../core/undo.js";
-import { createDailyCache, createSessionIndex } from "../core/derive.js";
+import { createDailyCache, createSessionIndex } from "../focus/derive.js";
 import { runCommands } from "./commands.js";
 import { COMPLETE_REQUEST_KEY, LANG_KEY } from "./shared-keys.js";
-import * as sessions from "../actions/sessions.js";
-import * as inputs from "../ui/inputs.js";
-import * as todos from "../actions/todos.js";
+import * as sessions from "../focus/sessions.js";
+import * as inputs from "../tasks/inputs.js";
+import * as todos from "../tasks/todos.js";
 import { createHabiticaController } from "../habitica/habitica-controller.js";
 import { createAutoSync } from "../habitica/auto-sync.js";
 import { periodMsForHours } from "../habitica/sync-period.js";
@@ -26,31 +31,21 @@ import { renderPanel } from "./panel-render.js";
 
 const EMPTY = [];
 
-// Everything a repaint needs that is not persisted.
+// Everything a repaint needs that is not persisted. Settings-card state and
+// Habitica form state live in their own subdomains (settings.js and
+// habitica-form.js), each owning its defaults and reset.
 function defaultUi() {
   return {
-    showSettings: false,
     showDoneList: false,
     confirmGiveUp: false,
-    confirmClear: false,
-    confirmRestore: false,
-    restoreMissing: false,
-    restoreSkipped: 0,
-    restoreSkippedFuture: 0,
-    restoreError: null,
-    backupDone: false,
-    backupError: null,
     expandedDay: null,
     showAllArchive: false,
     doneCard: null,
     editor: null, // { kind: "daily", id } while a schedule editor is open
     renaming: null, // { kind, id } while a title is being renamed
     expanded: {}, // "kind:id" -> true while the note and sub-items show
-    connecting: false,
-    editingHabitica: false,
-    habiticaFocus: null,
-    confirmDisconnect: false,
-    habiticaFormError: null,
+    settings: defaultSettingsUi(),
+    habitica: defaultHabiticaUi(),
   };
 }
 
@@ -78,9 +73,7 @@ function readShared(key) {
  * @property {object} store
  * @property {object} undo
  * @property {object} autoSync
- * @property {object} habitica
  * @property {object} habiticaController
- * @property {object} sync
  * @property {object} cx
  * @property {object=} input
  * @property {object=} dailyInput
@@ -99,22 +92,10 @@ function readShared(key) {
  * @property {(cx?: object) => void} commit
  * @property {(label: string, change: () => void, cx?: object) => void} mutate
  * @property {(next: object) => void} adoptState
- * @property {(cx?: object, run?: Function, reason?: string) => Promise<object>|null} startSync
- * @property {(value: object, opts?: object) => void} applyHabiticaCredentials
- * @property {() => void} clearHabiticaCredentials
- * @property {() => Promise<void>} loadHabitica
- * @property {() => boolean} beginDisconnect
- * @property {() => void} endDisconnect
- * @property {() => Promise<void>} waitForPass
  * @property {(cx?: object) => void} retrySave
  * @property {(cx?: object) => void} undoLast
  * @property {() => void} scheduleUndoExpiry
- * @property {(kind: string, id: string, cx?: object) => void} openRename
- * @property {(kind: string, id: string, cx?: object) => void} toggleExpand
- * @property {(kind: string, id: string) => void} forgetItem
- * @property {() => void} rebuildInputs
  * @property {() => void} publishLang
- * @property {(kind: string, id: string, cx?: object) => void} toggleEditor
  * @property {(id: string) => object|null} todoById
  * @property {(id: string) => object|null} dailyById
  * @property {(day: string) => object[]} dailyRows
@@ -148,10 +129,10 @@ export default class Panel {
     this.habiticaController = createHabiticaController(this);
     this.autoSync = createAutoSync({
       getState: () => this.state,
-      getSync: () => this.sync,
-      isReady: () => this.habitica?.status === "ready" && !!this.habitica.client,
-      isClosed: () => this.sync.closed || this.loading,
-      start: (c, reason) => this.startSync(c, undefined, reason),
+      getSync: () => this.habiticaController.sync,
+      isReady: () => this.habiticaController.habitica?.status === "ready" && !!this.habiticaController.habitica.client,
+      isClosed: () => this.habiticaController.sync.closed || this.loading,
+      start: (c, reason) => this.habiticaController.start(c, undefined, reason),
       after: (ms, fn) => this.cx.timer.after(ms, fn),
       getPeriodMs: () => periodMsForHours(this.state.settings.syncPeriodHours),
     });
@@ -166,7 +147,7 @@ export default class Panel {
       }
       this.adoptState(this.store.state);
       this.notice = this.store.notice;
-      await this.loadHabitica();
+      await this.habiticaController.load();
       this.loading = false;
       this.lastTickAt = Date.now();
       this.autoSync.start(c);
@@ -181,14 +162,6 @@ export default class Panel {
     });
 
     cx.timer.every(1000, (c) => this.tick(c));
-  }
-
-  get habitica() {
-    return this.habiticaController.habitica;
-  }
-
-  get sync() {
-    return this.habiticaController.sync;
   }
 
   async close() {
@@ -278,39 +251,6 @@ export default class Panel {
     this.store.save().then(() => this.afterSave());
   }
 
-  // ---- Habitica -------------------------------------------------------------
-  // The pass state machine and disconnect/close transitions live in
-  // habitica-controller.js; these stay as the panel's methods so actions and
-  // tests keep one entry point.
-
-  loadHabitica() {
-    return this.habiticaController.load();
-  }
-
-  applyHabiticaCredentials(value, opts) {
-    return this.habiticaController.apply(value, opts);
-  }
-
-  clearHabiticaCredentials() {
-    return this.habiticaController.clear();
-  }
-
-  startSync(cx, run, reason) {
-    return this.habiticaController.start(cx, run, reason);
-  }
-
-  beginDisconnect() {
-    return this.habiticaController.beginDisconnect();
-  }
-
-  endDisconnect() {
-    this.habiticaController.endDisconnect();
-  }
-
-  waitForPass() {
-    return this.habiticaController.waitForPass();
-  }
-
   // A failed write is shown with a retry; the next successful save clears it.
   afterSave() {
     const err = this.store.lastError;
@@ -327,7 +267,7 @@ export default class Panel {
   }
 
   commit(cx) {
-    this.ui.backupDone = false;
+    this.ui.settings.backupDone = false;
     this.save();
     this.autoSync?.noteLocalChange(this.state);
     cx?.notify();
@@ -356,34 +296,6 @@ export default class Panel {
     if (!restored) return;
     this.adoptState(restored);
     this.commit(cx);
-  }
-
-  // ---- item inputs ---------------------------------------------------------
-  // A text state needs a live host call, so every per-item input is made in a
-  // click handler and kept here until its item is gone or the panel closes.
-  // The text states live in inputs.js; these are the entry points the views
-  // and the actions call.
-
-  openRename(kind, id, cx) {
-    inputs.openRename(this, kind, id, cx);
-  }
-
-  toggleExpand(kind, id, cx) {
-    inputs.toggleExpand(this, kind, id, cx);
-  }
-
-  forgetItem(kind, id) {
-    inputs.forgetItem(this, kind, id);
-  }
-
-  rebuildInputs() {
-    inputs.rebuildInputs(this);
-  }
-
-  toggleEditor(kind, id, cx) {
-    const open = this.ui.editor?.kind === kind && this.ui.editor.id === id;
-    this.ui.editor = open ? null : { kind, id };
-    cx?.notify();
   }
 
   // ---- lifecycle -----------------------------------------------------------

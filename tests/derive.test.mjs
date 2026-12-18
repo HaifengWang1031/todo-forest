@@ -1,8 +1,8 @@
 // The render caches: a daily's row for one day, and sessions by day.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDailyCache, createSessionIndex, dailyVisible } from "../src/core/derive.js";
-import { normalizeRepeat, toggleDailyDay } from "../src/core/timer.js";
+import { createDailyCache, createSessionIndex, dailyVisible } from "../src/focus/derive.js";
+import { normalizeRepeat, toggleDailyDay } from "../src/focus/recurrence.js";
 
 const rep = (freq, extra = {}) => normalizeRepeat({ freq, ...extra });
 const daily = (extra = {}) => ({

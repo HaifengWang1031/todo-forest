@@ -12,9 +12,9 @@ import { bootPanel, click, dayKey, findById, flush, makeCx, textOf, callVal, wai
 
 test("settings: interruption rule, sound, and the language of the whole panel", async () => {
   const { panel, cx, g, saved, cleanup } = await bootPanel("settings");
-  assert.equal(panel.ui.showSettings, false);
+  assert.equal(panel.ui.settings.showSettings, false);
   click(panel.render(cx), "tf-settings", cx);
-  assert.equal(panel.ui.showSettings, true);
+  assert.equal(panel.ui.settings.showSettings, true);
   let root = panel.render(cx);
   assert.match(textOf(root), /计时中断规则/);
   assert.match(textOf(root), /离开即枯萎/);
@@ -131,8 +131,8 @@ test("settings: back up, restore, and take a restore back; clear history, and ta
 
   // Back up: a copy lands under backups/ and the chip says so.
   click(panel.render(cx), "tf-backup", cx);
-  await waitFor(() => panel.ui.backupDone === true);
-  assert.equal(panel.ui.backupDone, true);
+  await waitFor(() => panel.ui.settings.backupDone === true);
+  assert.equal(panel.ui.settings.backupDone, true);
   assert.match(textOf(panel.render(cx)), /已备份 ✓/);
   assert.equal((await fs.readdir(backups)).filter((n) => n.startsWith("state-")).length, 1);
 
@@ -172,7 +172,7 @@ test("settings: back up, restore, and take a restore back; clear history, and ta
   // Escape backs out of a confirmation without doing anything.
   click(panel.render(cx), "tf-clear-ask", cx);
   findById(panel.render(cx), "tf-root").handlers.keyDown[0]({ keystroke: "escape" }, cx);
-  assert.equal(panel.ui.confirmClear, false);
+  assert.equal(panel.ui.settings.confirmClear, false);
   assert.equal(panel.state.sessions.length, 1);
 
   await panel.store.whenSaved();
@@ -196,9 +196,9 @@ test("settings: restoring with no backup says so", async () => {
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-restore-ask", cx);
   click(panel.render(cx), "tf-restore-yes", cx);
-  await waitFor(() => panel.ui.restoreMissing === true);
-  assert.equal(panel.ui.restoreMissing, true);
-  assert.equal(panel.ui.confirmRestore, false);
+  await waitFor(() => panel.ui.settings.restoreMissing === true);
+  assert.equal(panel.ui.settings.restoreMissing, true);
+  assert.equal(panel.ui.settings.confirmRestore, false);
   assert.match(textOf(panel.render(cx)), /还没有备份/);
   await cleanup();
 });
@@ -217,23 +217,23 @@ test("a failing spawn or store reports backup and restore as unavailable instead
 
   // Backup and restore clicks whose spawn fails show a localized message.
   click(panel.render(cx), "tf-backup", brokenCx);
-  assert.equal(panel.ui.backupError, "暂时无法执行备份。");
+  assert.equal(panel.ui.settings.backupError, "暂时无法执行备份。");
   assert.match(textOf(panel.render(cx)), /暂时无法执行备份/);
   click(panel.render(cx), "tf-restore-ask", cx);
   assert.match(textOf(panel.render(cx)), /用最近一次备份覆盖当前数据？/);
   click(panel.render(cx), "tf-restore-yes", brokenCx);
-  assert.equal(panel.ui.confirmRestore, false);
-  assert.equal(panel.ui.restoreError, "暂时无法执行恢复。");
+  assert.equal(panel.ui.settings.confirmRestore, false);
+  assert.equal(panel.ui.settings.restoreError, "暂时无法执行恢复。");
   let text = textOf(panel.render(cx));
   assert.match(text, /暂时无法执行恢复/);
   assert.doesNotMatch(text, /还没有备份/);
 
   // Asking again clears the error, and a working backup succeeds.
   click(panel.render(cx), "tf-restore-ask", cx);
-  assert.equal(panel.ui.restoreError, null);
+  assert.equal(panel.ui.settings.restoreError, null);
   click(panel.render(cx), "tf-backup", cx);
-  await waitFor(() => panel.ui.backupDone === true);
-  assert.equal(panel.ui.backupError, null);
+  await waitFor(() => panel.ui.settings.backupDone === true);
+  assert.equal(panel.ui.settings.backupError, null);
 
   // A store-level restore failure is reported as unavailable, not as empty.
   panel.store.restoreLatest = async () => {
@@ -241,7 +241,7 @@ test("a failing spawn or store reports backup and restore as unavailable instead
   };
   click(panel.render(cx), "tf-restore-ask", cx);
   click(panel.render(cx), "tf-restore-yes", cx);
-  await waitFor(() => panel.ui.restoreError === "暂时无法执行恢复。");
+  await waitFor(() => panel.ui.settings.restoreError === "暂时无法执行恢复。");
   text = textOf(panel.render(cx));
   assert.match(text, /暂时无法执行恢复/);
   assert.doesNotMatch(text, /还没有备份/);
@@ -249,11 +249,11 @@ test("a failing spawn or store reports backup and restore as unavailable instead
   // The English UI gets its own messages.
   click(panel.render(cx), "tf-lang-en", cx);
   click(panel.render(cx), "tf-restore-ask", cx);
-  assert.equal(panel.ui.restoreError, null);
+  assert.equal(panel.ui.settings.restoreError, null);
   click(panel.render(cx), "tf-restore-yes", brokenCx);
-  assert.equal(panel.ui.restoreError, "Restore is unavailable right now.");
+  assert.equal(panel.ui.settings.restoreError, "Restore is unavailable right now.");
   click(panel.render(cx), "tf-backup", brokenCx);
-  assert.equal(panel.ui.backupError, "Backup is unavailable right now.");
+  assert.equal(panel.ui.settings.backupError, "Backup is unavailable right now.");
   text = textOf(panel.render(cx));
   assert.match(text, /Restore is unavailable right now\./);
   assert.match(text, /Backup is unavailable right now\./);
@@ -274,26 +274,26 @@ test("closing the settings card clears pending confirmations and stale tool erro
   click(panel.render(cx), "tf-restore-ask", cx);
   click(panel.render(cx), "tf-clear-ask", cx);
   click(panel.render(cx), "tf-backup", brokenCx);
-  panel.ui.confirmDisconnect = true;
-  panel.ui.editingHabitica = true;
-  panel.ui.habiticaFocus = "user";
-  panel.ui.habiticaFormError = "userId";
+  panel.ui.habitica.confirmDisconnect = true;
+  panel.ui.habitica.editingHabitica = true;
+  panel.ui.habitica.habiticaFocus = "user";
+  panel.ui.habitica.habiticaFormError = "userId";
   panel.habiticaUserInput.set_value("typed_user");
   panel.habiticaTokenInput.set_value("typed_token");
-  assert.equal(panel.ui.confirmRestore, true);
-  assert.equal(panel.ui.confirmClear, true);
-  assert.equal(panel.ui.backupError, "暂时无法执行备份。");
+  assert.equal(panel.ui.settings.confirmRestore, true);
+  assert.equal(panel.ui.settings.confirmClear, true);
+  assert.equal(panel.ui.settings.backupError, "暂时无法执行备份。");
   click(panel.render(cx), "tf-settings", cx);
-  assert.equal(panel.ui.showSettings, false);
-  assert.equal(panel.ui.confirmRestore, false);
-  assert.equal(panel.ui.confirmClear, false);
+  assert.equal(panel.ui.settings.showSettings, false);
+  assert.equal(panel.ui.settings.confirmRestore, false);
+  assert.equal(panel.ui.settings.confirmClear, false);
   assert.equal(panel.ui.confirmGiveUp, false);
-  assert.equal(panel.ui.confirmDisconnect, false);
-  assert.equal(panel.ui.backupError, null);
-  assert.equal(panel.ui.backupDone, false);
-  assert.equal(panel.ui.editingHabitica, false);
-  assert.equal(panel.ui.habiticaFocus, null);
-  assert.equal(panel.ui.habiticaFormError, null);
+  assert.equal(panel.ui.habitica.confirmDisconnect, false);
+  assert.equal(panel.ui.settings.backupError, null);
+  assert.equal(panel.ui.settings.backupDone, false);
+  assert.equal(panel.ui.habitica.editingHabitica, false);
+  assert.equal(panel.ui.habitica.habiticaFocus, null);
+  assert.equal(panel.ui.habitica.habiticaFormError, null);
   assert.equal(panel.habiticaUserInput.value(), "");
   assert.equal(panel.habiticaTokenInput.value(), "");
   await cleanup();
@@ -371,13 +371,13 @@ test("restoring around a damaged newest backup says an older one was used", asyn
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-restore-ask", cx);
   click(panel.render(cx), "tf-restore-yes", cx);
-  await waitFor(() => panel.ui.restoreSkipped === 1);
+  await waitFor(() => panel.ui.settings.restoreSkipped === 1);
   const root = panel.render(cx);
   assert.match(textOf(root), /最新的 1 份备份读不出来，已跳过/);
   assert.deepEqual(panel.state.todos.map((t) => t.text), ["旧备份"]);
   // Closing the settings card clears the leftover restore notice.
   click(root, "tf-settings", cx);
-  assert.equal(panel.ui.restoreSkipped, 0);
+  assert.equal(panel.ui.settings.restoreSkipped, 0);
   click(panel.render(cx), "tf-settings", cx);
   assert.ok(!/读不出来/.test(textOf(panel.render(cx))));
   await cleanup();
@@ -392,7 +392,7 @@ test("restoring when every backup is unreadable says nothing was restored", asyn
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-restore-ask", cx);
   click(panel.render(cx), "tf-restore-yes", cx);
-  await waitFor(() => panel.ui.restoreMissing === true);
+  await waitFor(() => panel.ui.settings.restoreMissing === true);
   assert.match(textOf(panel.render(cx)), /找到的备份都无法恢复，未做改动/);
   assert.equal(panel.state.todos.length, 0);
   await cleanup();
@@ -407,7 +407,7 @@ test("a future-version backup is reported as skipped, not as unreadable", async 
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-restore-ask", cx);
   click(panel.render(cx), "tf-restore-yes", cx);
-  await waitFor(() => panel.ui.restoreSkippedFuture === 1);
+  await waitFor(() => panel.ui.settings.restoreSkippedFuture === 1);
   assert.match(textOf(panel.render(cx)), /1 份备份来自更新版本，已跳过/);
   assert.deepEqual(panel.state.todos.map((t) => t.text), ["旧备份"]);
   await cleanup();

@@ -2,7 +2,7 @@
 // recompute them: what each daily looks like on one day, and the sessions
 // grouped by day. Both caches are keyed on object identity, so the actions
 // must replace arrays rather than edit them in place — the helpers in
-// timer.js and store.js already do.
+// recurrence.js and store.js already do.
 
 import {
   dailyDoneOnDay,
@@ -11,7 +11,7 @@ import {
   dailySignature,
   dailyStreakOnDay,
   dailySubDoneOnDay,
-} from "./timer.js";
+} from "./recurrence.js";
 import { groupByDay } from "./stats.js";
 
 export function createDailyCache() {

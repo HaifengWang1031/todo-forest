@@ -1,24 +1,13 @@
 import { checking, readTextFile, writeTextFile } from "herdr";
 import * as fs from "fs/promises";
-import {
-  BREAK_MINUTES,
-  clampMinutes,
-  DAILY_HISTORY_LIMIT,
-  NOTE_LIMIT,
-  TIER_KEYS,
-  cleanText,
-  dayOf,
-  newId,
-  normalizeRepeat,
-  normalizeSub,
-  tierForMinutes,
-} from "./timer.js";
-import { foldSessions, isDayKey, shiftDay } from "./stats.js";
+import { clampMinutes, TIER_KEYS, tierForMinutes } from "../focus/plant.js";
+import { NOTE_LIMIT, cleanText, dayOf, newId } from "../focus/text.js";
+import { DAILY_HISTORY_LIMIT, normalizeRepeat, normalizeSub } from "../focus/recurrence.js";
+import { BREAK_MINUTES } from "../focus/focus.js";
+import { foldSessions, isDayKey, shiftDay } from "../focus/stats.js";
 import { cleanHabiticaLink, cleanSyncState, defaultSyncState } from "../habitica/sync-state.js";
 import { PERIOD_HOURS_DEFAULT, cleanPeriodHours } from "../habitica/sync-period.js";
 import { backupDir, dataDir, statePath } from "./paths.js";
-
-export { backupDir, dataDir, statePath };
 
 export const STATE_VERSION = 3;
 // Focus sessions keep day-level detail for this many days; older ones are

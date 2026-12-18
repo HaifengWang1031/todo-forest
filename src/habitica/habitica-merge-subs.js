@@ -2,9 +2,8 @@
 // local and remote checklists against the last agreed snapshot. Kept separate
 // from habitica-merge.js so the task-level merge stays small and readable.
 
-import { MAX_SUB_ITEMS, cleanText, newId } from "../core/timer.js";
+import { MAX_SUB_ITEMS, cleanRemoteId, cleanText, newId } from "../focus/text.js";
 import { decide } from "./habitica-decision.js";
-import { cleanRemoteId } from "./sync-normalize.js";
 
 export function createSubMerger({ client, request, stopFor, fail, counts }) {
   // Shared helpers for one todo's checklist merge. Each stage below gets this

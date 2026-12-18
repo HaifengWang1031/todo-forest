@@ -5,9 +5,10 @@
 // herdr/gpui/network), so the store, undo composition and mapping/merge
 // modules can all rely on it.
 
-import { MAX_SUB_ITEMS, NOTE_LIMIT, cleanText, normalizeRepeat } from "../core/timer.js";
-import { isDayKey } from "../core/stats.js";
-import { cleanRemoteId, normalizeTimezoneOffset } from "./sync-normalize.js";
+import { MAX_SUB_ITEMS, NOTE_LIMIT, cleanRemoteId, cleanText } from "../focus/text.js";
+import { normalizeRepeat } from "../focus/recurrence.js";
+import { isDayKey } from "../focus/stats.js";
+import { normalizeTimezoneOffset } from "./sync-normalize.js";
 
 export const IGNORED_LIMIT = 200;
 

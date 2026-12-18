@@ -4,12 +4,13 @@
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import * as sessions from "../../actions/sessions.js";
-import * as todos from "../../actions/todos.js";
-import { GLYPH, SIZE, badge, card, checkBox, chip, iconButton, inputRow, linkButton, sectionHead } from "../ui.js";
+import * as sessions from "../focus/sessions.js";
+import * as todos from "./todos.js";
+import { GLYPH, SIZE, badge, card, checkBox, chip, iconButton, inputRow, linkButton, sectionHead } from "../ui/ui.js";
 import { itemDetails, itemTitle, renameField } from "./item-view.js";
-import { itemKey } from "../../core/item-key.js";
-import { toggleDoneList } from "../../actions/ui-actions.js";
+import { itemKey } from "../core/item-key.js";
+import { toggleDoneList } from "../actions/ui-actions.js";
+import * as inputs from "./inputs.js";
 
 function todoRow(v, todo, index, total, isDone) {
   const { S, L, app } = v;
@@ -93,7 +94,7 @@ function todoRow(v, todo, index, total, isDone) {
       glyph: expanded ? GLYPH.collapse : GLYPH.expand,
       tip: L.t(expanded ? "todo.tipCollapse" : "todo.tipExpand"),
       active: expanded,
-      onClick: (c) => app.toggleExpand("todo", todo.id, c),
+      onClick: (c) => inputs.toggleExpand(app, "todo", todo.id, c),
     }),
   );
   row.child(

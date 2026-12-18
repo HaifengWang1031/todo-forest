@@ -3,11 +3,11 @@
 
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { TIERS, plantArtForTier, tierForMinutes, tierSize } from "../../core/timer.js";
-import { displayStreak, lastDays } from "../../core/stats.js";
-import { formatMinutes, timeOfDay, weekdayLabel } from "../../strings/strings.js";
-import { GLYPH, card, line, linkButton, press, sectionHead } from "../ui.js";
-import { toggleArchive, toggleExpandedDay } from "../../actions/ui-actions.js";
+import { TIERS, plantArtForTier, tierForMinutes, tierSize } from "./plant.js";
+import { displayStreak, lastDays } from "./stats.js";
+import { formatMinutes, timeOfDay, weekdayLabel } from "../strings/strings.js";
+import { GLYPH, card, line, linkButton, press, sectionHead } from "../ui/ui.js";
+import { toggleArchive, toggleExpandedDay } from "../actions/ui-actions.js";
 
 const ART = "mods/todo-forest/art/";
 const tierKeyOf = (s) => (s.tier && TIERS[s.tier] ? s.tier : tierForMinutes(s.plannedMinutes));

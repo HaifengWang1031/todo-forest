@@ -18,9 +18,8 @@ const {
   normalizeState,
   pruneSessions,
   createStore,
-  statePath,
-  backupDir,
 } = await import("../src/core/store.js");
+const { statePath, backupDir } = await import("../src/core/paths.js");
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const todo = (text, extra = {}) => ({ id: "t_" + text, text, note: "", sub: [], done: false, createdAt: 1, doneAt: null, ...extra });

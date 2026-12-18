@@ -4,8 +4,9 @@
 // and the command loop.
 
 import { checking, window as appWindow } from "herdr";
-import { HEARTBEAT_MS, dayOf, heartbeatSaveDue, lostFocus, needsHeartbeat } from "../core/timer.js";
-import * as sessions from "../actions/sessions.js";
+import { dayOf } from "../focus/text.js";
+import { HEARTBEAT_MS, heartbeatSaveDue, lostFocus, needsHeartbeat } from "../focus/focus.js";
+import * as sessions from "../focus/sessions.js";
 
 export function tickPanel(app, cx) {
   if (checking()) return;

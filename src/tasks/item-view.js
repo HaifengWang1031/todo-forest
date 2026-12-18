@@ -5,11 +5,12 @@
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input } from "gpui-base";
-import { MAX_SUB_ITEMS } from "../../core/timer.js";
-import * as todos from "../../actions/todos.js";
-import * as dailies from "../../actions/dailies.js";
-import { GLYPH, SIZE, checkBox, iconButton, inputRow, press } from "../ui.js";
-import { itemKey } from "../../core/item-key.js";
+import { MAX_SUB_ITEMS } from "../focus/text.js";
+import * as todos from "./todos.js";
+import * as dailies from "./dailies.js";
+import { GLYPH, SIZE, checkBox, iconButton, inputRow, press } from "../ui/ui.js";
+import { itemKey } from "../core/item-key.js";
+import * as inputs from "./inputs.js";
 
 const PREFIX = { todo: "tf-", daily: "tf-d" };
 const ACTIONS = {
@@ -39,7 +40,7 @@ export function itemTitle(v, kind, item, dim) {
       .text_color(dim ? S.dim : S.text)
       .when(dim, (el) => el.line_through()),
     PREFIX[kind] + "text-" + item.id,
-    (c) => app.openRename(kind, item.id, c),
+    (c) => inputs.openRename(app, kind, item.id, c),
     { hoverBg: S.hover, hoverColor: S.text },
   )
     .tooltip(L.t(kind === "todo" ? "todo.tipRename" : "daily.tipRename"))

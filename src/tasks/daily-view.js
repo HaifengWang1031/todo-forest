@@ -4,10 +4,12 @@
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { REPEAT_FREQS, normalizeRepeat } from "../../core/timer.js";
-import { dailyVisible } from "../../core/derive.js";
-import { scheduleSummary, scheduleText } from "../../strings/strings.js";
-import * as dailies from "../../actions/dailies.js";
+import { REPEAT_FREQS, normalizeRepeat } from "../focus/recurrence.js";
+import { dailyVisible } from "../focus/derive.js";
+import { scheduleSummary, scheduleText } from "../strings/strings.js";
+import * as dailies from "./dailies.js";
+import * as inputs from "./inputs.js";
+import { toggleEditor } from "../actions/ui-actions.js";
 import {
   GLYPH,
   SIZE,
@@ -22,9 +24,9 @@ import {
   segment,
   stepper,
   subCard,
-} from "../ui.js";
+} from "../ui/ui.js";
 import { itemDetails, itemTitle, renameField } from "./item-view.js";
-import { itemKey } from "../../core/item-key.js";
+import { itemKey } from "../core/item-key.js";
 
 function weekdayButton(v, d, index, on) {
   const { S, L, app } = v;
@@ -196,7 +198,7 @@ export function renderDailyEditor(v, row) {
             chip(S, {
               id: "tf-dedit-close-" + d.id,
               text: L.t("ed.close"),
-              onClick: (c) => app.toggleEditor("daily", d.id, c),
+              onClick: (c) => toggleEditor(app, "daily", d.id, c),
             }),
           ),
       ),
@@ -246,7 +248,7 @@ function dailyRow(v, row) {
       text: scheduleText(row.spec, L),
       tip: L.t("daily.tipSchedule"),
       active: editing,
-      onClick: (c) => app.toggleEditor("daily", d.id, c),
+      onClick: (c) => toggleEditor(app, "daily", d.id, c),
     }),
   );
   line.child(
@@ -255,7 +257,7 @@ function dailyRow(v, row) {
       glyph: expanded ? GLYPH.collapse : GLYPH.expand,
       tip: L.t(expanded ? "daily.tipCollapse" : "daily.tipExpand"),
       active: expanded,
-      onClick: (c) => app.toggleExpand("daily", d.id, c),
+      onClick: (c) => inputs.toggleExpand(app, "daily", d.id, c),
     }),
   );
   line.child(

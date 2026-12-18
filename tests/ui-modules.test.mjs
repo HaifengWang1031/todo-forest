@@ -6,7 +6,8 @@ import { makeCx, runAfterTimers } from "./helpers.mjs";
 import { createStrings } from "../src/strings/strings.js";
 
 const { InputState } = await import("gpui-base");
-const inputs = await import("../src/ui/inputs.js");
+const inputs = await import("../src/tasks/inputs.js");
+const uiActions = await import("../src/actions/ui-actions.js");
 const keyboard = await import("../src/app/keyboard.js");
 const { buildTheme } = await import("../src/ui/theme.js");
 const { spawnFrom, spawnTask } = await import("../src/app/spawn-task.js");
@@ -50,13 +51,25 @@ const app = (over = {}) => {
       expanded: {},
       renaming: null,
       editor: null,
-      habiticaFocus: null,
-      editingHabitica: false,
-      habiticaFormError: null,
-      confirmDisconnect: false,
       confirmGiveUp: false,
-      confirmClear: false,
-      confirmRestore: false,
+      settings: {
+        showSettings: false,
+        confirmClear: false,
+        confirmRestore: false,
+        restoreMissing: false,
+        restoreError: null,
+        restoreSkipped: 0,
+        restoreSkippedFuture: 0,
+        backupDone: false,
+        backupError: null,
+      },
+      habitica: {
+        habiticaFocus: null,
+        editingHabitica: false,
+        habiticaFormError: null,
+        confirmDisconnect: false,
+        connecting: false,
+      },
     },
     state: {
       settings: { lang: "zh" },
@@ -84,8 +97,12 @@ const app = (over = {}) => {
     mutated: [],
   };
   for (const [k, v] of Object.entries(over)) {
-    if (k === "ui") Object.assign(a.ui, v);
-    else a[k] = v;
+    if (k === "ui") {
+      const { settings, habitica, ...rest } = v;
+      Object.assign(a.ui, rest);
+      if (settings) Object.assign(a.ui.settings, settings);
+      if (habitica) Object.assign(a.ui.habitica, habitica);
+    } else a[k] = v;
   }
   a.todoById = (id) => a.state.todos.find((t) => t.id === id) ?? null;
   a.dailyById = (id) => a.state.dailies.find((d) => d.id === id) ?? null;
@@ -97,7 +114,6 @@ const app = (over = {}) => {
     change();
     a.commit();
   };
-  a.forgetItem = (kind, id) => inputs.forgetItem(a, kind, id);
   return a;
 };
 
@@ -126,17 +142,17 @@ test("inputs: list inputs wire submit, focus and password settings", () => {
   assert.equal(a.state.dailies[0].text, "新每日");
 
   a.habiticaUserInput.focus();
-  assert.equal(a.ui.habiticaFocus, "user");
+  assert.equal(a.ui.habitica.habiticaFocus, "user");
   a.habiticaUserInput.blur();
-  assert.equal(a.ui.habiticaFocus, null);
+  assert.equal(a.ui.habitica.habiticaFocus, null);
   let notifies = 0;
   a.habiticaUserInput.handlers.submit[0]({}, { notify: () => { notifies += 1; } });
   assert.equal(a.habiticaTokenInput.focused, true);
   assert.equal(notifies, 1);
   a.habiticaTokenInput.focus();
-  assert.equal(a.ui.habiticaFocus, "token");
+  assert.equal(a.ui.habitica.habiticaFocus, "token");
   a.habiticaTokenInput.blur();
-  assert.equal(a.ui.habiticaFocus, null);
+  assert.equal(a.ui.habitica.habiticaFocus, null);
   a.loading = true;
   a.habiticaTokenInput.handlers.submit[0]({}, {});
 });
@@ -169,12 +185,12 @@ test("inputs: retained item inputs, blur commits and expansion", () => {
   a.inputs.set("rename:todo:t1", { released: false, release() { this.released = true; } });
   a.inputs.set("note:todo:t1", { released: false, release() { this.released = true; } });
   a.inputs.set("sub:todo:t1", { released: false, release() { this.released = true; } });
-  inputs.forgetItem(a, "todo", "t1");
+  uiActions.forgetItem(a, "todo", "t1");
   assert.equal(a.ui.renaming, null);
   assert.equal(a.ui.editor, null);
   assert.equal(a.inputs.size, 0);
   a.ui.renaming = { kind: "daily", id: "d1" };
-  inputs.forgetItem(a, "todo", "t2");
+  uiActions.forgetItem(a, "todo", "t2");
   assert.deepEqual(a.ui.renaming, { kind: "daily", id: "d1" });
 
   a.ui.expanded["todo:t1"] = true;
@@ -278,7 +294,7 @@ test("inputs: rebuild keeps credentials and focus, releaseAll clears everything"
   inputs.rebuildInputs(a);
   assert.equal(a.habiticaUserInput.value(), "user_12345678");
   assert.equal(a.habiticaTokenInput.value(), "secret_token_abc");
-  assert.equal(a.ui.habiticaFocus, "token");
+  assert.equal(a.ui.habitica.habiticaFocus, "token");
   assert.equal(a.habiticaTokenInput.focused, true);
   assert.equal(a.inputs.size, 0);
   assert.equal(a.inputLang, "zh");
@@ -286,7 +302,7 @@ test("inputs: rebuild keeps credentials and focus, releaseAll clears everything"
   a.habiticaUserInput.set_value("user_12345678");
   a.habiticaUserInput.focus();
   inputs.rebuildInputs(a);
-  assert.equal(a.ui.habiticaFocus, "user");
+  assert.equal(a.ui.habitica.habiticaFocus, "user");
   assert.equal(a.habiticaUserInput.focused, true);
 
   a.inputs.set("note:todo:t1", { released: false, release() { this.released = true; } });
@@ -317,25 +333,29 @@ test("keyboard: Escape backs out of rename, editor, Habitica edit and confirmati
   assert.equal(x.a.ui.editor, null);
   assert.equal(x.cx.stopped, 1);
 
-  x = k({ editingHabitica: true, habiticaFocus: "user", habiticaFormError: "io", confirmDisconnect: true });
+  x = k({ habitica: { editingHabitica: true, habiticaFocus: "user", habiticaFormError: "io", confirmDisconnect: true } });
   x.a.habiticaUserInput = fakeInput("user_12345678");
   x.a.habiticaTokenInput = fakeInput("secret_token_abc");
   keyboard.handleKeyDown(x.a, { keystroke: "escape" }, x.cx);
-  assert.equal(x.a.ui.editingHabitica, false);
-  assert.equal(x.a.ui.habiticaFocus, null);
-  assert.equal(x.a.ui.habiticaFormError, null);
-  assert.equal(x.a.ui.confirmDisconnect, false);
+  assert.equal(x.a.ui.habitica.editingHabitica, false);
+  assert.equal(x.a.ui.habitica.habiticaFocus, null);
+  assert.equal(x.a.ui.habitica.habiticaFormError, null);
+  assert.equal(x.a.ui.habitica.confirmDisconnect, false);
   assert.equal(x.a.habiticaUserInput.value(), "");
   assert.equal(x.a.habiticaTokenInput.value(), "");
   assert.equal(x.cx.stopped, 1);
   assert.equal(x.cx.notifies, 1);
 
-  x = k({ confirmGiveUp: true, confirmClear: true, confirmRestore: true, confirmDisconnect: true });
+  x = k({
+    confirmGiveUp: true,
+    settings: { confirmClear: true, confirmRestore: true },
+    habitica: { confirmDisconnect: true },
+  });
   keyboard.handleKeyDown(x.a, { keystroke: "escape" }, x.cx);
   assert.equal(x.a.ui.confirmGiveUp, false);
-  assert.equal(x.a.ui.confirmClear, false);
-  assert.equal(x.a.ui.confirmRestore, false);
-  assert.equal(x.a.ui.confirmDisconnect, false);
+  assert.equal(x.a.ui.settings.confirmClear, false);
+  assert.equal(x.a.ui.settings.confirmRestore, false);
+  assert.equal(x.a.ui.habitica.confirmDisconnect, false);
   assert.equal(x.cx.stopped, 1);
 
   x = k({});
@@ -430,18 +450,18 @@ test("habitica-form: reset clears flags and inputs and tolerates missing objects
   const a = app();
   a.habiticaUserInput = fakeInput("user_12345678");
   a.habiticaTokenInput = fakeInput("secret_token_abc");
-  a.ui.editingHabitica = true;
-  a.ui.habiticaFocus = "token";
-  a.ui.habiticaFormError = "io";
-  a.ui.confirmDisconnect = true;
+  a.ui.habitica.editingHabitica = true;
+  a.ui.habitica.habiticaFocus = "token";
+  a.ui.habitica.habiticaFormError = "io";
+  a.ui.habitica.confirmDisconnect = true;
   resetHabiticaForm(a);
-  assert.equal(a.ui.editingHabitica, false);
-  assert.equal(a.ui.habiticaFocus, null);
-  assert.equal(a.ui.habiticaFormError, null);
-  assert.equal(a.ui.confirmDisconnect, false);
+  assert.equal(a.ui.habitica.editingHabitica, false);
+  assert.equal(a.ui.habitica.habiticaFocus, null);
+  assert.equal(a.ui.habitica.habiticaFormError, null);
+  assert.equal(a.ui.habitica.confirmDisconnect, false);
   assert.equal(a.habiticaUserInput.blurred, true);
   assert.equal(a.habiticaTokenInput.blurred, true);
   assert.equal(a.habiticaUserInput.value(), "");
   assert.equal(a.habiticaTokenInput.value(), "");
-  resetHabiticaForm({ ui: { editingHabitica: true } });
+  resetHabiticaForm({ ui: { habitica: { editingHabitica: true } } });
 });

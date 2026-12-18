@@ -15,17 +15,17 @@ const USER = "user_12345678"; // masked as "user…5678"
 const TOKEN = "secret_token_abc";
 
 // Wait for a pass started after `since` to settle: startSync bumps
-// panel.sync.finished and clears panel.sync.promise when the pass finishes.
+// panel.habiticaController.sync.finished and clears panel.habiticaController.sync.promise when the pass finishes.
 const waitSync = async (panel, since) => {
-  await waitFor(() => panel.sync.finished > since);
+  await waitFor(() => panel.habiticaController.sync.finished > since);
   await flush();
   await panel.store.whenSaved();
-  return panel.sync.lastSummary;
+  return panel.habiticaController.sync.lastSummary;
 };
 
 // Press Sync now and wait for the pass that click starts.
 const syncNow = async (panel, cx) => {
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-sync", cx);
   return waitSync(panel, since);
 };
@@ -41,9 +41,9 @@ test("habitica: the settings card shows the connect form, masks the token and la
     throw new Error("no request is expected without credentials");
   };
   const { panel, cx, credFile, cleanup } = await bootPanel("hab-form", { fetchImpl });
-  assert.equal(panel.habitica.status, "missing");
-  assert.equal(panel.habitica.client, null);
-  assert.equal(panel.habitica.maskedId, "");
+  assert.equal(panel.habiticaController.habitica.status, "missing");
+  assert.equal(panel.habiticaController.habitica.client, null);
+  assert.equal(panel.habiticaController.habitica.maskedId, "");
   assert.equal(fetched, 0);
   click(panel.render(cx), "tf-settings", cx);
   const root = panel.render(cx);
@@ -78,8 +78,8 @@ test("habitica: malformed credentials show a localized error and write nothing",
   panel.habiticaTokenInput.set_value("token_ok");
   click(panel.render(cx), "tf-habitica-connect", cx);
   await flush();
-  assert.equal(panel.ui.habiticaFormError, "userId");
-  assert.equal(panel.habitica.status, "missing");
+  assert.equal(panel.ui.habitica.habiticaFormError, "userId");
+  assert.equal(panel.habiticaController.habitica.status, "missing");
   assert.match(textOf(panel.render(cx)), /用户 ID 格式不对/);
   await assert.rejects(fs.stat(credFile), /ENOENT/);
 
@@ -87,7 +87,7 @@ test("habitica: malformed credentials show a localized error and write nothing",
   panel.habiticaTokenInput.set_value("bad token!");
   click(panel.render(cx), "tf-habitica-connect", cx);
   await flush();
-  assert.equal(panel.ui.habiticaFormError, "apiToken");
+  assert.equal(panel.ui.habitica.habiticaFormError, "apiToken");
   assert.match(textOf(panel.render(cx)), /API 令牌格式不对/);
   await assert.rejects(fs.stat(credFile), /ENOENT/);
 
@@ -144,10 +144,10 @@ test("habitica: connecting saves a private credential file, syncs both ways and 
   click(panel.render(cx), "tf-settings", cx);
   panel.habiticaUserInput.set_value(USER);
   panel.habiticaTokenInput.set_value(TOKEN);
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-connect", cx);
   await waitSync(panel, since);
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
 
   // The credential file is separate, private, and holds exactly the two values.
   const stat = await fs.stat(credFile);
@@ -155,8 +155,8 @@ test("habitica: connecting saves a private credential file, syncs both ways and 
   assert.deepEqual(JSON.parse(await fs.readFile(credFile, "utf8")), { version: 1, userId: USER, apiToken: TOKEN });
   assert.equal(panel.habiticaUserInput.value(), "");
   assert.equal(panel.habiticaTokenInput.value(), "");
-  assert.equal(panel.habitica.maskedId, "user…5678");
-  assert.equal(panel.habitica.client !== null, true);
+  assert.equal(panel.habiticaController.habitica.maskedId, "user…5678");
+  assert.equal(panel.habiticaController.habitica.client !== null, true);
 
   // Remote tasks and checklist items exist, and the local state is linked.
   const remoteTodos = [...server.tasks.values()].filter((t) => t.type === "todo");
@@ -205,7 +205,7 @@ test("habitica: connecting saves a private credential file, syncs both ways and 
   // The token and the full user id stay out of state, backups, shared state,
   // notifications and everything the panel draws.
   click(panel.render(cx), "tf-backup", cx);
-  await waitFor(() => panel.ui.backupDone === true);
+  await waitFor(() => panel.ui.settings.backupDone === true);
   await panel.store.whenSaved();
   const stateText = await fs.readFile(path.join(home, "data/todo-forest/state.json"), "utf8");
   const backupDir = path.join(home, "data/todo-forest/backups");
@@ -235,8 +235,8 @@ test("habitica: startup loads saved credentials; an account that never synced wa
     credentials: { userId: USER, apiToken: TOKEN },
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "ready");
-  assert.equal(panel.habitica.maskedId, "user…5678");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.maskedId, "user…5678");
   await flush();
   assert.equal(server.calls.length, 0, "no background request at startup");
   assert.equal(panel.state.habitica.lastSyncAt, 0);
@@ -278,7 +278,7 @@ test("habitica: a persisted blocked window and error survive a restart", async (
   });
   await flush();
   assert.equal(server.calls.length, 0, "startup does not hit Habitica");
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   assert.equal(panel.state.habitica.blockedUntil, blockedUntil);
   assert.equal(panel.state.habitica.lastError.kind, "rate-limit");
   click(panel.render(cx), "tf-settings", cx);
@@ -327,7 +327,7 @@ test("habitica: an auth error is shown with its message and Sync now retries", a
   panel.tick(cx);
   await flush();
   assert.equal(server.calls.length, calls);
-  assert.equal(panel.sync.running, false);
+  assert.equal(panel.habiticaController.sync.running, false);
 
   // The manual button retries, and a good pass clears the error.
   server.setIntercept(null);
@@ -373,7 +373,7 @@ test("habitica: a rate limit blocks requests until its window passes", async () 
   panel.tick(cx);
   await flush();
   assert.equal(server.calls.length, calls);
-  assert.equal(panel.sync.running, false);
+  assert.equal(panel.habiticaController.sync.running, false);
 
   // After the window, Sync now runs a pass and the error clears.
   limited = false;
@@ -405,38 +405,38 @@ test("habitica: disconnecting asks first, deletes the credential file and return
     credentials: { userId: USER, apiToken: TOKEN },
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "ready");
-  panel.sync.lastSummary = { ok: true, done: false, blocked: false, cancelled: false, error: null };
+  assert.equal(panel.habiticaController.habitica.status, "ready");
+  panel.habiticaController.sync.lastSummary = { ok: true, done: false, blocked: false, cancelled: false, error: null };
   click(panel.render(cx), "tf-settings", cx);
   let root = panel.render(cx);
   click(root, "tf-habitica-disconnect", cx);
-  assert.equal(panel.ui.confirmDisconnect, true);
+  assert.equal(panel.ui.habitica.confirmDisconnect, true);
   root = panel.render(cx);
   assert.match(textOf(root), /断开后，本机保存的 Habitica 凭据会被删除/);
   assert.ok(findById(root, "tf-habitica-disconnect-yes"));
   assert.ok(findById(root, "tf-habitica-disconnect-no"));
   // Cancelling keeps the connection.
   click(root, "tf-habitica-disconnect-no", cx);
-  assert.equal(panel.ui.confirmDisconnect, false);
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.ui.habitica.confirmDisconnect, false);
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   // Escape backs out of the confirmation too.
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   findById(panel.render(cx), "tf-root").handlers.keyDown[0]({ keystroke: "escape" }, cx);
-  assert.equal(panel.ui.confirmDisconnect, false);
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.ui.habitica.confirmDisconnect, false);
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   // Confirming removes the credentials and shows the form again.
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);
-  await waitFor(() => panel.habitica.status === "missing");
+  await waitFor(() => panel.habiticaController.habitica.status === "missing");
   await assert.rejects(fs.stat(credFile), /ENOENT/);
-  assert.equal(panel.habitica.client, null);
-  assert.equal(panel.habitica.maskedId, "");
+  assert.equal(panel.habiticaController.habitica.client, null);
+  assert.equal(panel.habiticaController.habitica.maskedId, "");
   assert.equal(panel.state.habitica.lastError, null);
   assert.equal(panel.state.habitica.blockedUntil, 0);
   assert.equal(panel.state.habitica.lastSyncAt, 0);
   assert.equal(panel.state.habitica.timezoneOffset, null);
   assert.deepEqual(panel.state.habitica.ignored, []);
-  assert.equal(panel.sync.lastSummary, null, "disconnecting clears the last pass summary");
+  assert.equal(panel.habiticaController.sync.lastSummary, null, "disconnecting clears the last pass summary");
   await panel.store.whenSaved();
   const stateText = await fs.readFile(path.join(home, "data/todo-forest/state.json"), "utf8");
   assert.equal(stateText.includes(TOKEN), false);
@@ -449,7 +449,7 @@ test("habitica: disconnecting asks first, deletes the credential file and return
   panel.tick(cx);
   await flush();
   assert.equal(server.calls.length, calls);
-  assert.equal(panel.sync.running, false);
+  assert.equal(panel.habiticaController.sync.running, false);
   await cleanup();
 });
 
@@ -463,26 +463,26 @@ test("habitica: a Sync now click cannot slip in while a disconnect is waiting", 
   });
   click(panel.render(cx), "tf-settings", cx);
   let releasePending;
-  panel.sync.promise = new Promise((r) => {
+  panel.habiticaController.sync.promise = new Promise((r) => {
     releasePending = r;
   });
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   const beforeConfirm = cx.notifies;
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);
   assert.ok(cx.notifies > beforeConfirm, "disconnecting asks for a repaint right away");
-  assert.equal(panel.ui.confirmDisconnect, false);
-  assert.equal(panel.sync.disconnecting, true);
+  assert.equal(panel.ui.habitica.confirmDisconnect, false);
+  assert.equal(panel.habiticaController.sync.disconnecting, true);
   assert.match(textOf(panel.render(cx)), /正在断开/);
-  const pending = panel.sync.promise;
+  const pending = panel.habiticaController.sync.promise;
   click(panel.render(cx), "tf-habitica-sync", cx);
   await flush();
-  assert.equal(panel.sync.promise, pending, "no new pass starts during disconnect");
-  assert.equal(panel.sync.running, false);
+  assert.equal(panel.habiticaController.sync.promise, pending, "no new pass starts during disconnect");
+  assert.equal(panel.habiticaController.sync.running, false);
   assert.equal(server.calls.length, 0);
   releasePending();
-  await waitFor(() => panel.habitica.status === "missing");
-  assert.equal(panel.sync.disconnecting, false);
-  assert.equal(panel.sync.running, false);
+  await waitFor(() => panel.habiticaController.habitica.status === "missing");
+  assert.equal(panel.habiticaController.sync.disconnecting, false);
+  assert.equal(panel.habiticaController.sync.running, false);
   await assert.rejects(fs.stat(credFile), /ENOENT/);
   await cleanup();
 });
@@ -511,20 +511,20 @@ test("habitica: closing the panel releases the credential inputs and drops a lat
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-habitica-sync", cx);
   await startedP;
-  const p = panel.sync.promise;
-  assert.equal(panel.sync.running, true);
+  const p = panel.habiticaController.sync.promise;
+  assert.equal(panel.habiticaController.sync.running, true);
   await panel.close();
   assert.equal(panel.habiticaUserInput.released, true);
   assert.equal(panel.habiticaTokenInput.released, true);
-  assert.equal(panel.sync.closed, true);
+  assert.equal(panel.habiticaController.sync.closed, true);
   const notified = cx.notifies;
   release();
   await p;
   await flush();
   await panel.store.whenSaved();
-  assert.equal(panel.sync.running, false);
-  assert.equal(panel.sync.promise, null, "the completion promise is cleared once the pass settles");
-  assert.equal(panel.sync.lastSummary.cancelled, true, "closing cancels the pass at the next request boundary");
+  assert.equal(panel.habiticaController.sync.running, false);
+  assert.equal(panel.habiticaController.sync.promise, null, "the completion promise is cleared once the pass settles");
+  assert.equal(panel.habiticaController.sync.lastSummary.cancelled, true, "closing cancels the pass at the next request boundary");
   assert.equal(cx.notifies, notified, "a closing panel is not repainted");
   // The pass stopped before creating anything; the disk was not touched.
   assert.equal(panel.state.todos[0].habitica, undefined, "no request ran after close");
@@ -546,8 +546,8 @@ test("habitica: an unreadable credential file shows a warning and lets the user 
     credentialsRaw: "{oops",
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "unreadable");
-  assert.equal(panel.habitica.client, null);
+  assert.equal(panel.habiticaController.habitica.status, "unreadable");
+  assert.equal(panel.habiticaController.habitica.client, null);
   click(panel.render(cx), "tf-settings", cx);
   let text = textOf(panel.render(cx));
   assert.match(text, /已保存的凭据读不出来/);
@@ -555,7 +555,7 @@ test("habitica: an unreadable credential file shows a warning and lets the user 
 
   panel.habiticaUserInput.set_value(USER);
   panel.habiticaTokenInput.set_value(TOKEN);
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-connect", cx);
   await waitSync(panel, since);
   const stat = await fs.stat(credFile);
@@ -573,7 +573,7 @@ test("habitica: a pass stopped by its request budget says some tasks are left", 
     credentials: { userId: USER, apiToken: TOKEN },
   });
   click(panel.render(cx), "tf-settings", cx);
-  panel.sync.lastSummary = {
+  panel.habiticaController.sync.lastSummary = {
     ok: true,
     done: false,
     blocked: false,
@@ -588,7 +588,7 @@ test("habitica: a pass stopped by its request budget says some tasks are left", 
     unlinked: 0,
   };
   assert.match(textOf(panel.render(cx)), /已达本次同步的请求上限/);
-  panel.sync.lastSummary = { ...panel.sync.lastSummary, done: true };
+  panel.habiticaController.sync.lastSummary = { ...panel.habiticaController.sync.lastSummary, done: true };
   assert.doesNotMatch(textOf(panel.render(cx)), /已达本次同步的请求上限/);
   await cleanup();
 });
@@ -703,14 +703,14 @@ test("habitica: a stalled request times out, clears Syncing and lets Disconnect 
     fetchImpl,
   });
   click(panel.render(cx), "tf-settings", cx);
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-sync", cx);
-  await waitFor(() => panel.sync.running === true);
+  await waitFor(() => panel.habiticaController.sync.running === true);
   await waitFor(() => cx.timers.some((t) => t.kind === "after" && t.ms === REQUEST_TIMEOUT_MS));
   const timer = cx.timers.find((t) => t.kind === "after" && t.ms === REQUEST_TIMEOUT_MS);
   timer.fn(cx);
   await waitSync(panel, since);
-  assert.equal(panel.sync.running, false);
+  assert.equal(panel.habiticaController.sync.running, false);
   assert.equal(fetches, 1);
   assert.equal(panel.state.habitica.lastError.kind, "network");
   assert.match(panel.state.habitica.lastError.message, /timed out/);
@@ -719,7 +719,7 @@ test("habitica: a stalled request times out, clears Syncing and lets Disconnect 
   assert.match(text, /timed out/);
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);
-  await waitFor(() => panel.habitica.status === "missing");
+  await waitFor(() => panel.habiticaController.habitica.status === "missing");
   await assert.rejects(fs.stat(credFile), /ENOENT/);
   await cleanup();
 });
@@ -742,7 +742,7 @@ test("habitica: connected users can replace their credentials without disconnect
   assert.equal(findById(root, "tf-habitica-sync"), null, "normal actions step aside while editing");
   panel.habiticaUserInput.set_value("stale_user");
   click(root, "tf-habitica-edit-cancel", cx);
-  assert.equal(panel.ui.editingHabitica, false);
+  assert.equal(panel.ui.habitica.editingHabitica, false);
   assert.equal(panel.habiticaUserInput.value(), "");
   assert.ok(findById(panel.render(cx), "tf-habitica-sync"));
 
@@ -761,7 +761,7 @@ test("habitica: connected users can replace their credentials without disconnect
   assert.equal(panel.habiticaTokenInput.value(), "keep_token");
   assert.equal(panel.habiticaUserInput.focused, true);
   findById(panel.render(cx), "tf-root").handlers.keyDown[0]({ keystroke: "escape" }, cx);
-  assert.equal(panel.ui.editingHabitica, false);
+  assert.equal(panel.ui.habitica.editingHabitica, false);
   assert.equal(panel.habiticaUserInput.value(), "");
   assert.equal(panel.habiticaTokenInput.value(), "");
   assert.ok(findById(panel.render(cx), "tf-habitica-sync"));
@@ -769,11 +769,11 @@ test("habitica: connected users can replace their credentials without disconnect
   click(panel.render(cx), "tf-habitica-edit", cx);
   panel.habiticaUserInput.set_value("new_user_87654321");
   panel.habiticaTokenInput.set_value("new_secret_token");
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-reconnect", cx);
   await waitSync(panel, since);
-  assert.equal(panel.ui.editingHabitica, false);
-  assert.equal(panel.habitica.maskedId, "new_…4321");
+  assert.equal(panel.ui.habitica.editingHabitica, false);
+  assert.equal(panel.habiticaController.habitica.maskedId, "new_…4321");
   assert.deepEqual(JSON.parse(await fs.readFile(credFile, "utf8")), {
     version: 1,
     userId: "new_user_87654321",
@@ -821,19 +821,19 @@ test("habitica: reconnecting resets account metadata and clears a stale partial 
     fetchImpl,
   });
   click(panel.render(cx), "tf-settings", cx);
-  panel.sync.lastSummary = { ok: true, done: false, blocked: false, cancelled: false, error: null };
+  panel.habiticaController.sync.lastSummary = { ok: true, done: false, blocked: false, cancelled: false, error: null };
   assert.match(textOf(panel.render(cx)), /已达本次同步的请求上限/);
   click(panel.render(cx), "tf-habitica-edit", cx);
   panel.habiticaUserInput.set_value("new_user_87654321");
   panel.habiticaTokenInput.set_value("new_secret_token");
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-reconnect", cx);
   await startedP;
-  assert.equal(panel.sync.running, true);
+  assert.equal(panel.habiticaController.sync.running, true);
   assert.equal(panel.state.habitica.lastSyncAt, 0, "the old account's last sync is cleared");
   assert.deepEqual(panel.state.habitica.ignored, [], "the old account's tombstones are cleared");
   assert.equal(panel.state.habitica.timezoneOffset, null, "the old account's timezone cache is cleared");
-  assert.equal(panel.sync.lastSummary, null, "the old account's partial summary is cleared");
+  assert.equal(panel.habiticaController.sync.lastSummary, null, "the old account's partial summary is cleared");
   const mid = textOf(panel.render(cx));
   assert.match(mid, /尚未同步/);
   assert.doesNotMatch(mid, /已达本次同步的请求上限/);
@@ -903,9 +903,9 @@ test("habitica: a response whose body hangs also times out and lets Disconnect f
     fetchImpl,
   });
   click(panel.render(cx), "tf-settings", cx);
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-sync", cx);
-  await waitFor(() => panel.sync.running === true);
+  await waitFor(() => panel.habiticaController.sync.running === true);
   await waitFor(() =>
     cx.timers.some((t) => t.kind === "after" && t.ms === REQUEST_TIMEOUT_MS && !t.cancelled),
   );
@@ -913,13 +913,13 @@ test("habitica: a response whose body hangs also times out and lets Disconnect f
   timer.fn(cx);
   await waitSync(panel, since);
   assert.equal(timer.cancelled, true, "the timeout task is cancelled once settled");
-  assert.equal(panel.sync.running, false);
+  assert.equal(panel.habiticaController.sync.running, false);
   assert.equal(fetches, 1);
   assert.equal(panel.state.habitica.lastError.kind, "network");
   assert.match(panel.state.habitica.lastError.message, /timed out/);
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);
-  await waitFor(() => panel.habitica.status === "missing");
+  await waitFor(() => panel.habiticaController.habitica.status === "missing");
   await assert.rejects(fs.stat(credFile), /ENOENT/);
   await cleanup();
 });
@@ -933,15 +933,15 @@ test("habitica: an unexpected sync failure keeps an unexpired blocked window", a
     },
     credentials: { userId: USER, apiToken: TOKEN },
   });
-  const done = panel.startSync(cx, async () => {
+  const done = panel.habiticaController.start(cx, async () => {
     throw new Error("kaboom secret " + TOKEN);
   });
   await done;
   await flush();
   await panel.store.whenSaved();
-  assert.equal(panel.sync.running, false);
-  assert.equal(panel.sync.promise, null);
-  assert.equal(panel.sync.lastSummary.blockedUntil, blockedUntil);
+  assert.equal(panel.habiticaController.sync.running, false);
+  assert.equal(panel.habiticaController.sync.promise, null);
+  assert.equal(panel.habiticaController.sync.lastSummary.blockedUntil, blockedUntil);
   assert.equal(panel.state.habitica.blockedUntil, blockedUntil);
   assert.equal(panel.state.habitica.lastError.kind, "api");
   assert.equal(panel.state.habitica.lastError.message, "sync failed unexpectedly");
@@ -958,14 +958,14 @@ test("habitica: an unexpected sync failure clears an expired blocked window", as
     },
     credentials: { userId: USER, apiToken: TOKEN },
   });
-  const done = panel.startSync(cx, async () => {
+  const done = panel.habiticaController.start(cx, async () => {
     throw new Error("boom");
   });
   await done;
   await flush();
   await panel.store.whenSaved();
-  assert.equal(panel.sync.promise, null);
-  assert.equal(panel.sync.lastSummary.blockedUntil, 0);
+  assert.equal(panel.habiticaController.sync.promise, null);
+  assert.equal(panel.habiticaController.sync.lastSummary.blockedUntil, 0);
   assert.equal(panel.state.habitica.blockedUntil, 0);
   assert.equal(panel.state.habitica.lastError.kind, "api");
   await cleanup();
@@ -989,17 +989,17 @@ test("habitica: a click context that expires after Connect is not reused to star
     stop_propagation: cx.stop_propagation,
     timer: cx.timer,
   };
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   click(panel.render(cx), "tf-habitica-connect", clickCx);
   // The runtime keeps a click handler's Context valid only during that call.
   active = false;
   await waitSync(panel, since);
   await flush();
-  assert.equal(panel.habitica.status, "ready");
-  assert.equal(panel.sync.running, false);
-  assert.equal(panel.sync.lastSummary.error, null);
-  assert.equal(panel.sync.lastSummary.done, true);
-  assert.ok(panel.sync.lastSummary.requests > 0);
+  assert.equal(panel.habiticaController.habitica.status, "ready");
+  assert.equal(panel.habiticaController.sync.running, false);
+  assert.equal(panel.habiticaController.sync.lastSummary.error, null);
+  assert.equal(panel.habiticaController.sync.lastSummary.done, true);
+  assert.ok(panel.habiticaController.sync.lastSummary.requests > 0);
   assert.ok((await saved()).habitica.lastSyncAt > 0);
   assert.ok((await fs.stat(credFile)).size > 0);
   await cleanup();
@@ -1022,8 +1022,8 @@ test("habitica: a failing spawn resets the running flag instead of freezing Sync
     timer: cx.timer,
   };
   click(panel.render(cx), "tf-habitica-sync", brokenCx);
-  assert.equal(panel.sync.running, false);
-  assert.equal(panel.sync.promise, null);
+  assert.equal(panel.habiticaController.sync.running, false);
+  assert.equal(panel.habiticaController.sync.promise, null);
   assert.match(textOf(panel.render(cx)), /立即同步/);
   await cleanup();
 });
@@ -1037,7 +1037,7 @@ test("habitica: the mock spawn returns a Task handle, not a thenable", async () 
   assert.equal(task.is_done(), false);
   await flush();
   assert.equal(task.is_done(), true);
-  assert.equal(panel.sync.promise, null);
+  assert.equal(panel.habiticaController.sync.promise, null);
   await cleanup();
 });
 
@@ -1069,22 +1069,22 @@ test("habitica: disconnecting while a request is in flight waits for the pass an
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-habitica-sync", cx);
   await startedP;
-  assert.equal(panel.sync.running, true);
+  assert.equal(panel.habiticaController.sync.running, true);
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);
   await flush();
-  assert.equal(panel.sync.disconnecting, true);
-  assert.equal(panel.sync.running, true);
+  assert.equal(panel.habiticaController.sync.disconnecting, true);
+  assert.equal(panel.habiticaController.sync.running, true);
   assert.match(textOf(panel.render(cx)), /正在断开/);
-  assert.equal(panel.habitica.status, "ready", "credentials stay until the running pass settles");
+  assert.equal(panel.habiticaController.habitica.status, "ready", "credentials stay until the running pass settles");
   await assert.doesNotReject(fs.stat(credFile));
   release();
-  await waitFor(() => panel.habitica.status === "missing");
+  await waitFor(() => panel.habiticaController.habitica.status === "missing");
   await flush();
   await panel.store.whenSaved();
-  assert.equal(panel.sync.running, false);
-  assert.equal(panel.sync.disconnecting, false);
-  assert.equal(panel.sync.lastSummary, null, "disconnecting clears the last pass summary");
+  assert.equal(panel.habiticaController.sync.running, false);
+  assert.equal(panel.habiticaController.sync.disconnecting, false);
+  assert.equal(panel.habiticaController.sync.lastSummary, null, "disconnecting clears the last pass summary");
   assert.equal(baseFetch.calls.length, 1, "no further request after disconnect was requested");
   assert.equal((await saved()).habitica.lastSyncAt ?? 0, 0);
   await assert.rejects(fs.stat(credFile), /ENOENT/);
@@ -1100,28 +1100,28 @@ test("habitica: closing the settings card cancels editing and a pending disconne
     credentials: { userId: USER, apiToken: TOKEN },
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   click(panel.render(cx), "tf-settings", cx);
   click(panel.render(cx), "tf-habitica-edit", cx);
-  assert.equal(panel.ui.editingHabitica, true);
-  assert.equal(panel.ui.habiticaFocus, "user");
+  assert.equal(panel.ui.habitica.editingHabitica, true);
+  assert.equal(panel.ui.habitica.habiticaFocus, "user");
   panel.habiticaUserInput.set_value("bad user");
   panel.habiticaTokenInput.set_value("typed_token");
   click(panel.render(cx), "tf-habitica-reconnect", cx);
-  assert.equal(panel.ui.editingHabitica, true, "an invalid form leaves the editor open");
-  assert.equal(panel.ui.habiticaFormError, "userId");
+  assert.equal(panel.ui.habitica.editingHabitica, true, "an invalid form leaves the editor open");
+  assert.equal(panel.ui.habitica.habiticaFormError, "userId");
   assert.equal(panel.habiticaUserInput.value(), "bad user");
 
   // Closing the settings card clears the editor, its error/focus and secrets.
   click(panel.render(cx), "tf-settings", cx);
-  assert.equal(panel.ui.showSettings, false);
-  assert.equal(panel.ui.editingHabitica, false);
-  assert.equal(panel.ui.habiticaFocus, null);
-  assert.equal(panel.ui.habiticaFormError, null);
-  assert.equal(panel.ui.confirmDisconnect, false);
+  assert.equal(panel.ui.settings.showSettings, false);
+  assert.equal(panel.ui.habitica.editingHabitica, false);
+  assert.equal(panel.ui.habitica.habiticaFocus, null);
+  assert.equal(panel.ui.habitica.habiticaFormError, null);
+  assert.equal(panel.ui.habitica.confirmDisconnect, false);
   assert.equal(panel.habiticaUserInput.value(), "");
   assert.equal(panel.habiticaTokenInput.value(), "");
-  assert.equal(panel.habitica.status, "ready", "closing the card leaves the connection alone");
+  assert.equal(panel.habiticaController.habitica.status, "ready", "closing the card leaves the connection alone");
 
   // Reopening shows the connected actions; closing with a disconnect prompt
   // pending cancels the prompt instead of leaving it armed.
@@ -1130,11 +1130,11 @@ test("habitica: closing the settings card cancels editing and a pending disconne
   assert.ok(findById(root, "tf-habitica-sync"));
   assert.equal(findById(root, "tf-habitica-reconnect"), null);
   click(root, "tf-habitica-disconnect", cx);
-  assert.equal(panel.ui.confirmDisconnect, true);
+  assert.equal(panel.ui.habitica.confirmDisconnect, true);
   click(panel.render(cx), "tf-settings", cx);
-  assert.equal(panel.ui.showSettings, false);
-  assert.equal(panel.ui.confirmDisconnect, false);
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.ui.settings.showSettings, false);
+  assert.equal(panel.ui.habitica.confirmDisconnect, false);
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   assert.equal(server.calls.length, 0, "no request was sent by opening, closing or invalid input");
   await cleanup();
 });

@@ -5,13 +5,13 @@
 import { v_flex } from "gpui-base";
 import { theme } from "herdr";
 import { buildTheme } from "../ui/theme.js";
-import { dayOf } from "../core/timer.js";
+import { dayOf } from "../focus/text.js";
 import { renderHeader } from "../ui/views/header-view.js";
-import { renderIdle } from "../ui/views/dial-view.js";
+import { renderIdle } from "../focus/dial-view.js";
 import { renderBreak, renderDone, renderFocus } from "../ui/views/session-view.js";
-import { renderTodos } from "../ui/views/todo-view.js";
-import { renderDailies } from "../ui/views/daily-view.js";
-import { renderArchive, renderStatsLine, renderTodayForest, renderWeek } from "../ui/views/forest-view.js";
+import { renderTodos } from "../tasks/todo-view.js";
+import { renderDailies } from "../tasks/daily-view.js";
+import { renderArchive, renderStatsLine, renderTodayForest, renderWeek } from "../focus/forest-view.js";
 import { renderSettings } from "../ui/views/settings-view.js";
 import { renderBanners } from "../ui/views/banner-view.js";
 import { handleKeyDown } from "./keyboard.js";
@@ -22,7 +22,7 @@ export function renderPanel(app, cx) {
   const v = { app, S, L: app.strings(), cx, now, today: dayOf(now) };
   const active = app.state.active;
   const body = [...renderBanners(v)];
-  if (app.ui.showSettings) body.push(renderSettings(v));
+  if (app.ui.settings.showSettings) body.push(renderSettings(v));
   if (active?.kind === "focus") body.push(renderFocus(v, active));
   else if (active?.kind === "break") body.push(renderBreak(v, active));
   else if (app.ui.doneCard) body.push(renderDone(v));

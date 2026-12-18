@@ -69,7 +69,7 @@ function periodRow(v) {
 
 function appendForm(v, el, connectId) {
   const { S, L, app } = v;
-  const ui = app.ui;
+  const ui = app.ui.habitica;
   const label = ui.connecting
     ? L.t("habitica.connecting")
     : L.t(connectId === "tf-habitica-connect" ? "habitica.connect" : "habitica.reconnect");
@@ -98,24 +98,27 @@ function appendForm(v, el, connectId) {
 
 function renderForm(v) {
   const { S, L, app } = v;
+  const habitica = app.habiticaController.habitica;
   const el = subCard(S, { gap: 6 }).id("tf-habitica");
   el.child(sectionHead(S, L.t("habitica.title"), null));
-  if (app.habitica.status === "loading") {
+  if (habitica.status === "loading") {
     el.child(note(S, L.t("habitica.loading")));
     return el;
   }
-  if (app.habitica.status === "unreadable") el.child(note(S, L.t("habitica.unreadable"), S.danger));
-  else if (app.habitica.status === "io") el.child(note(S, L.t("habitica.form.io"), S.danger));
+  if (habitica.status === "unreadable") el.child(note(S, L.t("habitica.unreadable"), S.danger));
+  else if (habitica.status === "io") el.child(note(S, L.t("habitica.form.io"), S.danger));
   appendForm(v, el, "tf-habitica-connect");
   return el;
 }
 
 function renderConnected(v) {
   const { S, L, app } = v;
-  const ui = app.ui;
+  const ui = app.ui.habitica;
+  const habitica = app.habiticaController.habitica;
+  const sync = app.habiticaController.sync;
   const h = app.state.habitica ?? {};
   const el = subCard(S, { gap: 6 }).id("tf-habitica");
-  el.child(sectionHead(S, L.t("habitica.title"), L.t("habitica.connected", app.habitica.maskedId)));
+  el.child(sectionHead(S, L.t("habitica.title"), L.t("habitica.connected", habitica.maskedId)));
   const last =
     h.lastSyncAt > 0 ? L.t("habitica.lastSync", timeOfDay(h.lastSyncAt, L)) : L.t("habitica.never");
   el.child(note(S, last));
@@ -129,7 +132,7 @@ function renderConnected(v) {
     el.child(note(S, L.t("habitica.err." + errorKind(h.lastError)), S.danger));
     if (h.lastError.message) el.child(note(S, h.lastError.message));
   }
-  const summary = app.sync.lastSummary;
+  const summary = sync.lastSummary;
   if (!blocked && summary && summary.done === false && summary.blocked !== true && !summary.error) {
     el.child(note(S, L.t("habitica.partial")));
   }
@@ -152,13 +155,13 @@ function renderConnected(v) {
       .child(
         button(S, {
           id: "tf-habitica-sync",
-          text: L.t(app.sync.running ? "habitica.syncing" : "habitica.syncNow"),
+          text: L.t(sync.running ? "habitica.syncing" : "habitica.syncNow"),
           tone: "quiet",
           height: 28,
           onClick: (c) => habiticaActions.syncHabiticaNow(app, c),
         }),
       )
-      .when(!app.sync.running && !app.sync.disconnecting, (row) =>
+      .when(!sync.running && !sync.disconnecting, (row) =>
         row.child(
           linkButton(S, {
             id: "tf-habitica-edit",
@@ -175,7 +178,7 @@ function renderConnected(v) {
         }),
       ),
   );
-  if (app.sync.disconnecting) el.child(note(S, L.t("habitica.disconnecting")));
+  if (sync.disconnecting) el.child(note(S, L.t("habitica.disconnecting")));
   if (ui.confirmDisconnect) {
     el.child(
       v_flex()
@@ -213,5 +216,5 @@ function renderConnected(v) {
 }
 
 export function renderHabiticaSection(v) {
-  return v.app.habitica?.status === "ready" ? renderConnected(v) : renderForm(v);
+  return v.app.habiticaController.habitica?.status === "ready" ? renderConnected(v) : renderForm(v);
 }

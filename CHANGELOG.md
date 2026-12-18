@@ -1,5 +1,39 @@
 # 更新记录
 
+## 2.4.17 — 2026-12-18
+
+### 归位微模块并移除 store 的路径透传（架构审查候选 05）
+
+- 8 个微 module 按归属放置：`item-key.js` 从 `src/tasks/` 移回 `src/core/`（与 `paths.js` 同属共享契约，`ITEM_INPUT_SLOTS` / `itemInputKey` 保持不变），导入方 `actions/ui-actions.js`、`tasks/inputs.js`、`tasks/todo-view.js`、`tasks/daily-view.js`、`tasks/item-view.js` 同步更新；其余 7 个已在目标分区（`src/habitica/` 的 `habitica-decision.js` / `habitica-form.js` / `sync-normalize.js` / `sync-period.js`，`src/app/` 的 `spawn-task.js` / `shared-keys.js`，`src/core/` 的 `paths.js`）。
+- `src/core/store.js` 删除 `export { backupDir, dataDir, statePath }` 三个路径透传（内部仍从 `paths.js` 导入使用），路径 seam 只保留在 `src/core/paths.js`（`pathsFor()` 与 5 个命名 thunk）；`tests/store.test.mjs` 改为直接从 `paths.js` 导入 `statePath` / `backupDir`，`tests/paths.test.mjs` 去掉对 store 透传的断言并新增「store 不再导出路径 thunk」断言；README 目录表与微模块约定同步。
+- 总源文件仍为 57 个，测试仍为 269 项。验证：`node scripts/lint.mjs` 报告 `57 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；269 项测试通过；覆盖率约 99.4 / 91.4 / 97.6；`bash scripts/ci.sh`（含 `herdr-app check`）通过。
+
+## 2.4.16 — 2026-12-18
+
+### 收窄 panel.js 组合根（架构审查候选 04）
+
+- 删除 `panel.js` 中 12 个一行转发方法与 2 个 getter：`habitica` / `sync` getter 与 `loadHabitica` / `applyHabiticaCredentials` / `clearHabiticaCredentials` / `startSync` / `beginDisconnect` / `endDisconnect` / `waitForPass`（7 个 controller 转发）及 `openRename` / `toggleExpand` / `forgetItem` / `rebuildInputs` / `toggleEditor`（5 个 inputs 转发）；调用方改为直接使用 `app.habiticaController.*`（`habitica-actions.js`、`habitica-view.js`、`auto-sync` 回调）与 `inputs.*` / `ui-actions.*`（视图、`keyboard.js`、`panel.js`、`settings.js` 与 `scripts/bench.mjs`），`panel.js` 由 417 行降至 329 行（净减 88 行）。
+- 按子域拆分 `app.ui`：设置卡与数据工具状态（`showSettings` / `confirmClear` / `confirmRestore` 及恢复/备份结果）归 `ui.settings`，由 `src/actions/settings.js` 持有默认值工厂 `defaultSettingsUi()` 与关闭复位 `toggleSettings()`；Habitica 表单状态（`connecting` / `editingHabitica` / `habiticaFocus` / `confirmDisconnect` / `habiticaFormError`）归 `ui.habitica`，由 `src/habitica/habitica-form.js` 持有默认值工厂 `defaultHabiticaUi()` 与统一复位；其余（展开/改名/编辑器/通用确认/完成卡等）保留在 `ui` 顶层。
+- 依赖与行为保持：`clearConfirmations` 不再引用 Habitica（Esc 关闭确认时先清通用与设置确认，再按需调用 `habitica-actions.cancelDisconnect`）；`actions/ui-actions.js` 不再导入 `habitica-form.js`；`toggleEditor` 与 `forgetItem` 移入 `ui-actions.js`，保留输入槽 `ITEM_INPUT_SLOTS` / `itemInputKey` 定义在 `tasks/item-key.js`，避免 `todos` / `dailies` 与 `inputs.js` 形成导入环；关闭设置卡仍统一复位 Habitica 表单。
+- 测试、基准与文档同步更新；总源文件仍为 57 个，测试仍为 269 项。验证：`node scripts/lint.mjs` 报告 `57 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；269 项测试通过；覆盖率约 99.4 / 91.4 / 97.6；`bash scripts/ci.sh`（含 `herdr-app check`）通过。
+
+## 2.4.15 — 2026-12-18
+
+### 拆分 timer.js（架构审查候选 03）
+
+- 把 454 行的 `src/focus/timer.js` 拆成四个按职责划分的纯 module（均无 herdr/gpui 导入、无文案）：`plant.js` 负责档位/圆盘几何与植物绘制规则，`text.js` 负责文本/ID/日期/时钟工具，`recurrence.js` 负责每日排程、连续天数与子项勾选规则，`focus.js` 负责专注会话生命周期与心跳/恢复；原 `timer.js` 的导出全部保留在对应 module（`STAGE_THRESHOLDS` 改为 `plant.js` 内部常量），行为不变。
+- 消除纯逻辑层对 Habitica 的反向依赖：`cleanRemoteId`（含 `REMOTE_ID_RE`）从 `src/habitica/sync-normalize.js` 迁入 `src/focus/text.js`；`sync-normalize.js` 只保留 `normalizeTimezoneOffset`；`habitica-mapping.js` / `habitica-merge.js` / `habitica-merge-subs.js` / `sync-state.js`（以及因 `cleanText` 归属变化改为从 `../focus/text.js` 导入的 `habitica-import.js` / `habitica-sync.js`）全部改从 `../focus/text.js` 导入，`recurrence.js` 的 `normalizeSub` 直接用本地 `cleanRemoteId`。
+- 26 个导入方（源码、测试与 `scripts/bench.mjs` / `scripts/lint.mjs`）按符号归属更新导入；相关注释与 README 目录表同步；`src/focus/` 现有 10 个 module，总源文件 57 个。
+- 验证：`node scripts/lint.mjs` 报告 `57 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；269 项测试通过；覆盖率约 99.46 / 91.40 / 97.61；`bash scripts/ci.sh` 与 `herdr-app check` 通过。
+
+## 2.4.14 — 2026-12-18
+
+### 功能域切片（架构审查候选 02）
+
+- 新增 `src/focus/`：`timer.js` `stats.js` `derive.js` `sessions.js` `dial.js` `dial-view.js` `forest-view.js`（7 个）；新增 `src/tasks/`：`todos.js` `dailies.js` `item-key.js` `inputs.js` `todo-view.js` `daily-view.js` `item-view.js`（7 个）。`src/ui/` 保留 `ui.js` `theme.js` 与 4 个视图（`banner-view.js` `header-view.js` `session-view.js` `settings-view.js`），`src/actions/` 保留 `settings.js` `data-tools.js` `ui-actions.js`，`src/core/` 保留 `store.js` `paths.js` `undo.js`；`src/app/` 8、`src/habitica/` 16、`src/strings/` 3 不变，54 个源文件与 269 项测试不变，README 目录表同步更新。
+- 切片边界保持单向：`src/tasks/` → `src/focus/`（`todos` / `dailies` / 列表视图引用计时、会话与派生），`src/focus/` 不导入 `src/tasks/`；`session-view.js` 因同时依赖 `sessions`（focus）与 `todos`（tasks）留在 `src/ui/views/`，避免报告预警的 `focus ↔ tasks` leakage。
+- 验证：`node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；269 项测试与覆盖率通过（约 99.46 / 91.39 / 97.61）。
+
 ## 2.4.13 — 2026-12-18
 
 ### 目录重组（架构审查候选 01）

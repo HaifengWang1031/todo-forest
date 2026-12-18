@@ -4,8 +4,9 @@
 // place.
 
 import { checking, notify, playSound } from "herdr";
-import { TIERS, clampMinutes, createBreak, createFocus, makeSession, recoverPlan } from "../core/timer.js";
-import { recordGrown, recordWithered } from "../core/stats.js";
+import { TIERS, clampMinutes } from "./plant.js";
+import { createBreak, createFocus, makeSession, recoverPlan } from "./focus.js";
+import { recordGrown, recordWithered } from "./stats.js";
 
 // What to do with a timer that was running when the mod (re)started.
 export function recover(app, cx) {

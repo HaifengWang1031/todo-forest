@@ -4,9 +4,9 @@
 // app.inputs until its item is gone or the panel closes.
 
 import { InputState } from "gpui-base";
-import { itemKey } from "../core/item-key.js";
-import * as todos from "../actions/todos.js";
-import * as dailies from "../actions/dailies.js";
+import { ITEM_INPUT_SLOTS, itemKey, itemInputKey } from "../core/item-key.js";
+import * as todos from "./todos.js";
+import * as dailies from "./dailies.js";
 import * as habiticaActions from "../habitica/habitica-actions.js";
 
 // One retained text state, made once and kept under its key.
@@ -28,18 +28,7 @@ export function releaseInput(app, key) {
 }
 
 export function releaseItemInputs(app, kind, id) {
-  const key = itemKey(kind, id);
-  releaseInput(app, "rename:" + key);
-  releaseInput(app, "note:" + key);
-  releaseInput(app, "sub:" + key);
-}
-
-// An item is gone: deleted, or replaced by an undo or a restore.
-export function forgetItem(app, kind, id) {
-  releaseItemInputs(app, kind, id);
-  delete app.ui.expanded[itemKey(kind, id)];
-  if (app.ui.renaming?.kind === kind && app.ui.renaming.id === id) app.ui.renaming = null;
-  if (app.ui.editor?.kind === kind && app.ui.editor.id === id) app.ui.editor = null;
+  for (const slot of ITEM_INPUT_SLOTS) releaseInput(app, itemInputKey(slot, kind, id));
 }
 
 export function resetItemInputs(app) {
@@ -53,7 +42,7 @@ export function openRename(app, kind, id, cx) {
   const item = kind === "todo" ? app.todoById(id) : app.dailyById(id);
   if (!item) return;
   cancelRename(app);
-  const st = itemInput(app, "rename:" + itemKey(kind, id), app.strings().t("todo.rename"), {
+  const st = itemInput(app, itemInputKey("rename", kind, id), app.strings().t("todo.rename"), {
     value: item.text,
     onSubmit: (text, c) => commitRename(app, kind, id, text, c),
     // Clicking elsewhere saves the new name. Deferring by a tick lets an
@@ -71,7 +60,7 @@ export function openRename(app, kind, id, cx) {
 }
 
 export function commitRename(app, kind, id, text, cx) {
-  releaseInput(app, "rename:" + itemKey(kind, id));
+  releaseInput(app, itemInputKey("rename", kind, id));
   app.ui.renaming = null;
   (kind === "todo" ? todos.renameTodo : dailies.renameDaily)(app, id, text, cx);
   cx?.notify();
@@ -80,7 +69,7 @@ export function commitRename(app, kind, id, text, cx) {
 export function cancelRename(app) {
   const r = app.ui.renaming;
   if (!r) return;
-  releaseInput(app, "rename:" + itemKey(r.kind, r.id));
+  releaseInput(app, itemInputKey("rename", r.kind, r.id));
   app.ui.renaming = null;
 }
 
@@ -100,8 +89,7 @@ export function toggleExpand(app, kind, id, cx) {
 
 function ensureDetailInputs(app, kind, id, item) {
   const L = app.strings();
-  const key = itemKey(kind, id);
-  const noteKey = "note:" + key;
+  const noteKey = itemInputKey("note", kind, id);
   if (!app.inputs.has(noteKey)) {
     const setNote = kind === "todo" ? todos.setTodoNote : dailies.setDailyNote;
     itemInput(app, noteKey, L.t("todo.note"), {
@@ -113,7 +101,7 @@ function ensureDetailInputs(app, kind, id, item) {
         }),
     });
   }
-  const subKey = "sub:" + key;
+  const subKey = itemInputKey("sub", kind, id);
   if (!app.inputs.has(subKey)) {
     const addSub = kind === "todo" ? todos.addTodoSub : dailies.addDailySub;
     itemInput(app, subKey, L.t("todo.subAdd"), {
@@ -142,10 +130,10 @@ export function createInputs(app) {
   app.dailyInput.on("submit", (_e, c) => dailies.addDaily(app, c));
   app.habiticaUserInput = InputState.new({ placeholder: L.t("habitica.userPh") });
   app.habiticaUserInput.on("focus", () => {
-    app.ui.habiticaFocus = "user";
+    app.ui.habitica.habiticaFocus = "user";
   });
   app.habiticaUserInput.on("blur", () => {
-    if (app.ui.habiticaFocus === "user") app.ui.habiticaFocus = null;
+    if (app.ui.habitica.habiticaFocus === "user") app.ui.habitica.habiticaFocus = null;
   });
   app.habiticaUserInput.on("submit", (_e, c) => {
     app.habiticaTokenInput?.focus();
@@ -154,10 +142,10 @@ export function createInputs(app) {
   app.habiticaTokenInput = InputState.new({ placeholder: L.t("habitica.tokenPh") });
   app.habiticaTokenInput.set_masked(true);
   app.habiticaTokenInput.on("focus", () => {
-    app.ui.habiticaFocus = "token";
+    app.ui.habitica.habiticaFocus = "token";
   });
   app.habiticaTokenInput.on("blur", () => {
-    if (app.ui.habiticaFocus === "token") app.ui.habiticaFocus = null;
+    if (app.ui.habitica.habiticaFocus === "token") app.ui.habitica.habiticaFocus = null;
   });
   app.habiticaTokenInput.on("submit", (_e, c) => habiticaActions.connectHabitica(app, c));
   app.inputLang = L.lang;
@@ -166,7 +154,7 @@ export function createInputs(app) {
 export function rebuildInputs(app) {
   const userId = app.habiticaUserInput?.value?.() ?? "";
   const token = app.habiticaTokenInput?.value?.() ?? "";
-  const focus = app.ui.habiticaFocus;
+  const focus = app.ui.habitica.habiticaFocus;
   resetItemInputs(app);
   createInputs(app);
   if (userId) app.habiticaUserInput.set_value(userId);

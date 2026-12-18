@@ -8,13 +8,13 @@ import {
   angleForMinutes,
   clampMinutes,
   dialPlant,
-  formatClock,
   plantArtForTier,
   tierForMinutes,
-} from "../../core/timer.js";
-import * as dial from "../dial.js";
-import * as sessions from "../../actions/sessions.js";
-import { card, press } from "../ui.js";
+} from "./plant.js";
+import { formatClock } from "./text.js";
+import * as dial from "./dial.js";
+import * as sessions from "./sessions.js";
+import { card, press } from "../ui/ui.js";
 
 const D = 176;
 const C = D / 2;

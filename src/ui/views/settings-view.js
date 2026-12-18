@@ -59,7 +59,7 @@ function rule(S) {
 export function renderSettings(v) {
   const { S, L, app } = v;
   const st = app.state;
-  const ui = app.ui;
+  const ui = app.ui.settings;
   const el = card(S, { gap: 6 })
     .child(div().text_size(12).font_semibold().text_color(S.text).child(L.t("set.title")))
     .child(div().text_size(10.5).text_color(S.dim).pt(2).child(L.t("set.modeTitle")))

@@ -43,10 +43,10 @@ const fireActive = (cx, ms) => {
 };
 
 const waitPass = async (panel, since) => {
-  await waitFor(() => panel.sync.finished > since);
+  await waitFor(() => panel.habiticaController.sync.finished > since);
   await flush();
   await panel.store.whenSaved();
-  return panel.sync.lastSummary;
+  return panel.habiticaController.sync.lastSummary;
 };
 
 test("auto sync: a local todo and daily edit share one debounced pass and reach Habitica", async () => {
@@ -57,7 +57,7 @@ test("auto sync: a local todo and daily edit share one debounced pass and reach 
     credentials: { userId: USER, apiToken: TOKEN },
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   await flush();
   assert.equal(server.calls.length, 0, "no request at startup when the last sync is fresh");
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 0);
@@ -72,7 +72,7 @@ test("auto sync: a local todo and daily edit share one debounced pass and reach 
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 1, "both edits share one queued pass");
   assert.equal(server.calls.length, 0, "nothing is sent before the debounce fires");
 
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   const before = panel.state.habitica.lastSyncAt;
   fireActive(cx, AUTO_DEBOUNCE_MS);
   const summary = await waitPass(panel, since);
@@ -89,7 +89,7 @@ test("auto sync: a local todo and daily edit share one debounced pass and reach 
 });
 
 test("auto sync: completing and deleting a linked todo trigger passes with the documented rules", async () => {
-  const todos = await import("../src/actions/todos.js");
+  const todos = await import("../src/tasks/todos.js");
   const server = makeServer({ tzOffset: -480 });
   const fetchImpl = fetchFor(server);
   const { panel, cx, cleanup } = await bootPanel("auto-edit", {
@@ -100,7 +100,7 @@ test("auto sync: completing and deleting a linked todo trigger passes with the d
     fetchImpl,
   });
   // Link the todo with a manual pass; only automatic passes use the cooldown.
-  await panel.startSync(cx);
+  await panel.habiticaController.start(cx);
   await flush();
   await panel.store.whenSaved();
   const remoteId = panel.state.todos[0].habitica?.id;
@@ -113,7 +113,7 @@ test("auto sync: completing and deleting a linked todo trigger passes with the d
   await panel.store.whenSaved();
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 1);
   assert.equal(server.calls.length, 0);
-  let since = panel.sync.finished;
+  let since = panel.habiticaController.sync.finished;
   fireActive(cx, AUTO_DEBOUNCE_MS);
   let summary = await waitPass(panel, since);
   assert.equal(summary.ok, true);
@@ -136,7 +136,7 @@ test("auto sync: completing and deleting a linked todo trigger passes with the d
 
   const realNow = Date.now;
   Date.now = () => realNow() + AUTO_COOLDOWN_MS + 1000;
-  since = panel.sync.finished;
+  since = panel.habiticaController.sync.finished;
   try {
     fireTimer(cx, pending);
     summary = await waitPass(panel, since);
@@ -168,11 +168,11 @@ test("auto sync: a stale lastSyncAt catches up at startup and hourly checks are 
     credentials: { userId: USER, apiToken: TOKEN },
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   await flush();
   assert.equal(server.calls.length, 0, "the overdue pass waits for its timer");
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 1, "the overdue check queued a pass");
-  let since = panel.sync.finished;
+  let since = panel.habiticaController.sync.finished;
   fireActive(cx, AUTO_DEBOUNCE_MS);
   let summary = await waitPass(panel, since);
   assert.equal(summary.ok, true);
@@ -192,7 +192,7 @@ test("auto sync: a stale lastSyncAt catches up at startup and hourly checks are 
   const fakeNow = Date.now() + AUTO_PERIOD_MS + 3600000;
   const realNow = Date.now;
   Date.now = () => fakeNow;
-  since = panel.sync.finished;
+  since = panel.habiticaController.sync.finished;
   try {
     panel.state.habitica.lastSyncAt = fakeNow - AUTO_PERIOD_MS - 1000;
     fireActive(cx, AUTO_CHECK_MS);
@@ -265,7 +265,7 @@ test("auto sync: the period can be changed in settings and shortening it re-chec
     credentials: { userId: USER, apiToken: TOKEN },
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "ready");
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   await flush();
   assert.equal(server.calls.length, 0, "90 minutes is fresh under the default 24-hour period");
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 0);
@@ -301,7 +301,7 @@ test("auto sync: the period can be changed in settings and shortening it re-chec
   assert.match(textOf(root), /每 1 小时更新一次/);
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 1, "shortening the period re-checks due and queues a pass");
 
-  let since = panel.sync.finished;
+  let since = panel.habiticaController.sync.finished;
   fireActive(cx, AUTO_DEBOUNCE_MS);
   const summary = await waitPass(panel, since);
   assert.equal(summary.ok, true);
@@ -325,7 +325,7 @@ test("auto sync: an edit made before credentials are ready queues once they beco
     state: recentState(),
     fetchImpl,
   });
-  assert.equal(panel.habitica.status, "missing");
+  assert.equal(panel.habiticaController.habitica.status, "missing");
   panel.input.set_value("离线时添加");
   panel.input.handlers.submit[0]({}, cx);
   await panel.store.whenSaved();
@@ -333,10 +333,10 @@ test("auto sync: an edit made before credentials are ready queues once they beco
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 0, "nothing is scheduled while credentials are missing");
   assert.equal(server.calls.length, 0);
 
-  panel.applyHabiticaCredentials({ userId: USER, apiToken: TOKEN });
-  assert.equal(panel.habitica.status, "ready");
+  panel.habiticaController.apply({ userId: USER, apiToken: TOKEN });
+  assert.equal(panel.habiticaController.habitica.status, "ready");
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 1, "becoming ready queues the offline edit");
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   fireActive(cx, AUTO_DEBOUNCE_MS);
   const summary = await waitPass(panel, since);
   assert.equal(summary.ok, true);
@@ -366,14 +366,14 @@ test("auto sync: a refused spawn backs off by the cooldown instead of retrying e
   fireActive(cx, AUTO_DEBOUNCE_MS);
   await flush();
   assert.equal(server.calls.length, 0, "no request when the host refuses to spawn");
-  assert.equal(panel.sync.running, false);
-  assert.equal(panel.sync.promise, null);
+  assert.equal(panel.habiticaController.sync.running, false);
+  assert.equal(panel.habiticaController.sync.promise, null);
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 0, "the debounce interval is not reused for retries");
   const retry = activeTimers(cx, AUTO_COOLDOWN_MS).at(-1);
   assert.ok(retry, "a retry waits for the cooldown");
 
   cx.spawn = realSpawn;
-  const since = panel.sync.finished;
+  const since = panel.habiticaController.sync.finished;
   const realNow = Date.now;
   Date.now = () => realNow() + AUTO_COOLDOWN_MS + 1000;
   try {

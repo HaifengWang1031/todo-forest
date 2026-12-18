@@ -8,13 +8,8 @@ import { resetMock, tempHome } from "./helpers.mjs";
 
 const { pathsFor, dataDir, statePath, backupDir, credentialsDir, credentialsPath } = await import("../src/core/paths.js");
 const { createCredentialsStore } = await import("../src/habitica/habitica-credentials.js");
-const {
-  createStore,
-  normalizeState,
-  dataDir: storeDataDir,
-  statePath: storeStatePath,
-  backupDir: storeBackupDir,
-} = await import("../src/core/store.js");
+const storeModule = await import("../src/core/store.js");
+const { createStore, normalizeState } = storeModule;
 
 test("pathsFor is the single layout for state, backups and credentials", () => {
   assert.deepEqual(pathsFor("/home/tester"), {
@@ -24,6 +19,9 @@ test("pathsFor is the single layout for state, backups and credentials", () => {
     credentialsDir: "/home/tester/data/todo-forest",
     credentialsPath: "/home/tester/data/todo-forest/habitica.json",
   });
+  assert.equal("dataDir" in storeModule, false, "the store does not re-export path thunks");
+  assert.equal("statePath" in storeModule, false);
+  assert.equal("backupDir" in storeModule, false);
 });
 
 test("the store and the credential store resolve the same directory for a home", async () => {
@@ -35,10 +33,7 @@ test("the store and the credential store resolve the same directory for a home",
     assert.equal(statePath(), path.join(home, "data/todo-forest/state.json"));
     assert.equal(backupDir(), path.join(home, "data/todo-forest/backups"));
     assert.equal(credentialsPath(), path.join(home, "data/todo-forest/habitica.json"));
-    assert.equal(storeDataDir(), dataDir());
-    assert.equal(storeStatePath(), statePath());
-    assert.equal(storeBackupDir(), backupDir());
-    assert.equal(path.dirname(storeStatePath()), credentialsDir(), "state and credentials share one directory");
+    assert.equal(path.dirname(statePath()), credentialsDir(), "state and credentials share one directory");
     const store = createCredentialsStore({ home: () => home });
     const saved = await store.save({ userId: "user_12345678", apiToken: "token_abc" });
     assert.equal(saved.ok, true);

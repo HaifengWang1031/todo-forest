@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import { makeCx, resetMock, tempHome } from "./helpers.mjs";
 import { AUTO_COOLDOWN_MS, AUTO_DEBOUNCE_MS, createAutoSync } from "../src/habitica/auto-sync.js";
-import { dialDown, dialKey, dialMove, dialRawAngle, dialUp, commitMinutes, stepMinutesByKey, setMinutes } from "../src/ui/dial.js";
+import { dialDown, dialKey, dialMove, dialRawAngle, dialUp, commitMinutes, stepMinutesByKey, setMinutes } from "../src/focus/dial.js";
 import { FOCUS_PANEL, LANG_KEY } from "../src/app/shared-keys.js";
 
 test("auto-sync: timer failures, throwing starts and null baselines stay safe", () => {

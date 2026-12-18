@@ -9,8 +9,8 @@ import { flush, makeCx, resetMock, tempHome } from "./helpers.mjs";
 import { createStrings } from "../src/strings/strings.js";
 
 const L = createStrings("zh");
-const todos = await import("../src/actions/todos.js");
-const dailies = await import("../src/actions/dailies.js");
+const todos = await import("../src/tasks/todos.js");
+const dailies = await import("../src/tasks/dailies.js");
 const dataTools = await import("../src/actions/data-tools.js");
 const habiticaActions = await import("../src/habitica/habitica-actions.js");
 const PATH = "user_12345678";
@@ -99,40 +99,62 @@ const app = (over = {}) => {
     ui: {
       doneCard: null,
       confirmGiveUp: false,
-      confirmClear: false,
-      confirmRestore: false,
-      confirmDisconnect: false,
-      editingHabitica: false,
-      habiticaFocus: null,
-      habiticaFormError: null,
-      connecting: false,
       expanded: {},
       renaming: null,
       editor: null,
-      showSettings: false,
       showDoneList: false,
-      restoreMissing: false,
-      restoreError: null,
-      restoreSkipped: 0,
-      restoreSkippedFuture: 0,
-      backupDone: false,
-      backupError: null,
       expandedDay: null,
+      settings: {
+        showSettings: false,
+        confirmClear: false,
+        confirmRestore: false,
+        restoreMissing: false,
+        restoreError: null,
+        restoreSkipped: 0,
+        restoreSkippedFuture: 0,
+        backupDone: false,
+        backupError: null,
+      },
+      habitica: {
+        connecting: false,
+        editingHabitica: false,
+        habiticaFocus: null,
+        confirmDisconnect: false,
+        habiticaFormError: null,
+      },
     },
     state: state(),
     commitCount: 0,
     mutateCount: 0,
     undoLabels: [],
-    forgotten: [],
     undoEntries: [],
     adopted: [],
     expiryCount: 0,
     applied: [],
     started: [],
+    habiticaController: {
+      habitica: { status: "missing", client: null },
+      sync: { running: false, disconnecting: false, closed: false },
+      apply(value, opts) {
+        a.applied.push({ value, opts });
+      },
+      start(c) {
+        a.started.push(c);
+      },
+      beginDisconnect: () => true,
+      endDisconnect() {},
+      waitForPass: async () => {},
+      clear() {},
+      async load() {},
+    },
   };
   for (const [k, v] of Object.entries(over)) {
-    if (k === "ui") Object.assign(a.ui, v);
-    else if (k === "state") a.state = v;
+    if (k === "ui") {
+      const { settings, habitica, ...rest } = v;
+      Object.assign(a.ui, rest);
+      if (settings) Object.assign(a.ui.settings, settings);
+      if (habitica) Object.assign(a.ui.habitica, habitica);
+    } else if (k === "state") a.state = v;
     else a[k] = v;
   }
   a.strings = () => L;
@@ -148,7 +170,6 @@ const app = (over = {}) => {
     change();
     a.commit();
   };
-  a.forgetItem = (kind, id) => a.forgotten.push([kind, id]);
   a.scheduleUndoExpiry = () => {
     a.expiryCount += 1;
   };
@@ -160,12 +181,6 @@ const app = (over = {}) => {
   a.adoptState = (next) => {
     a.adopted.push(next);
     a.state = next;
-  };
-  a.applyHabiticaCredentials = (value, opts) => {
-    a.applied.push({ value, opts });
-  };
-  a.startSync = (c) => {
-    a.started.push(c);
   };
   return a;
 };
@@ -269,11 +284,17 @@ test("todos: reorder, rename, note, sub-items and delete", () => {
   assert.equal(a.todoById("a").sub.length, 0);
 
   a.state.pendingTodoId = "a";
+  a.ui.renaming = { kind: "todo", id: "a" };
+  a.ui.expanded["todo:a"] = true;
+  a.inputs.set("note:todo:a", { release() { this.released = true; } });
   todos.deleteTodo(a, "missing");
+  assert.equal(a.ui.renaming?.id, "a");
   todos.deleteTodo(a, "a");
   assert.deepEqual(a.state.todos.map((x) => x.id), ["b", "c", "full"]);
   assert.equal(a.state.pendingTodoId, null);
-  assert.deepEqual(a.forgotten, [["todo", "a"]]);
+  assert.equal(a.ui.renaming, null);
+  assert.equal(a.ui.expanded["todo:a"], undefined);
+  assert.equal(a.inputs.size, 0);
 
   todos.clearDone(a);
   assert.deepEqual(a.state.todos.map((x) => x.id), ["b", "full"]);
@@ -322,10 +343,14 @@ test("dailies: add, toggle, delete and reorder", () => {
   assert.equal(a.state.dailies[0].id, "d2");
   assert.equal(a.state.dailies[1].id, "d1");
 
+  a.ui.editor = { kind: "daily", id: "d1" };
+  a.inputs.set("sub:daily:d1", { release() { this.released = true; } });
   dailies.deleteDaily(a, "missing");
+  assert.equal(a.ui.editor?.id, "d1");
   dailies.deleteDaily(a, "d1");
   assert.equal(a.dailyById("d1"), null);
-  assert.deepEqual(a.forgotten, [["daily", "d1"]]);
+  assert.equal(a.ui.editor, null);
+  assert.equal(a.inputs.size, 0);
 });
 
 test("dailies: schedule edits, start date, pause, rename, note and sub-items", () => {
@@ -407,13 +432,13 @@ test("data tools: confirmation flags and clear history", () => {
   const a = app();
   const cx = { notifies: 0, notify() { this.notifies += 1; } };
   dataTools.askRestore(a, cx);
-  assert.equal(a.ui.confirmRestore, true);
+  assert.equal(a.ui.settings.confirmRestore, true);
   dataTools.cancelRestore(a, cx);
-  assert.equal(a.ui.confirmRestore, false);
+  assert.equal(a.ui.settings.confirmRestore, false);
   dataTools.askClear(a, cx);
-  assert.equal(a.ui.confirmClear, true);
+  assert.equal(a.ui.settings.confirmClear, true);
   dataTools.cancelClear(a, cx);
-  assert.equal(a.ui.confirmClear, false);
+  assert.equal(a.ui.settings.confirmClear, false);
 
   a.state.sessions = [{}];
   a.state.archive = [{}];
@@ -423,7 +448,7 @@ test("data tools: confirmation flags and clear history", () => {
   a.ui.doneCard = {};
   dataTools.askClear(a, cx);
   dataTools.clearHistory(a, cx);
-  assert.equal(a.ui.confirmClear, false);
+  assert.equal(a.ui.settings.confirmClear, false);
   assert.equal(a.ui.expandedDay, null);
   assert.equal(a.ui.doneCard, null);
   assert.deepEqual(a.state.sessions, []);
@@ -438,19 +463,19 @@ test("data tools: backup success, failure and unavailable spawn", async () => {
   dataTools.backupNow(a, cx);
   await Promise.all(cx.tasks);
   await flush();
-  assert.equal(a.ui.backupDone, true);
-  assert.equal(a.ui.backupError, null);
+  assert.equal(a.ui.settings.backupDone, true);
+  assert.equal(a.ui.settings.backupError, null);
 
   const b = app({ store: { backup: async () => { throw new Error("disk full"); } } });
   const cx2 = makeCx();
   dataTools.backupNow(b, cx2);
   await Promise.all(cx2.tasks);
-  assert.match(b.ui.backupError, /disk full/);
+  assert.match(b.ui.settings.backupError, /disk full/);
 
   const c = app({ store: { backup: async () => "x" }, cx: { notify() { c.notified = true; } } });
   c.cx = { notify() { c.notified = true; } };
   dataTools.backupNow(c, undefined);
-  assert.match(c.ui.backupError, /无法执行备份|备份失败/);
+  assert.match(c.ui.settings.backupError, /无法执行备份|备份失败/);
   assert.equal(c.notified, true);
 });
 
@@ -467,27 +492,27 @@ test("data tools: restore success, missing, failure and unavailable spawn", asyn
   await Promise.all(cx.tasks);
   assert.equal(a.adopted.length, 1);
   assert.equal(a.adopted[0], restored);
-  assert.equal(a.ui.restoreSkipped, 2);
-  assert.equal(a.ui.restoreSkippedFuture, 1);
-  assert.equal(a.ui.restoreMissing, false);
+  assert.equal(a.ui.settings.restoreSkipped, 2);
+  assert.equal(a.ui.settings.restoreSkippedFuture, 1);
+  assert.equal(a.ui.settings.restoreMissing, false);
   assert.equal(a.undoEntries.length, 1);
 
   const missing = app({ store: { restoreLatest: async () => null, lastRestoreInfo: { skipped: 0, skippedFuture: 0 } } });
   const cx2 = makeCx();
   dataTools.restoreLatest(missing, cx2);
   await Promise.all(cx2.tasks);
-  assert.equal(missing.ui.restoreMissing, true);
+  assert.equal(missing.ui.settings.restoreMissing, true);
 
   const failed = app({ store: { restoreLatest: async () => { throw new Error("bad"); }, lastRestoreInfo: { skipped: 0, skippedFuture: 0 } } });
   const cx3 = makeCx();
   dataTools.restoreLatest(failed, cx3);
   await Promise.all(cx3.tasks);
-  assert.ok(failed.ui.restoreError);
+  assert.ok(failed.ui.settings.restoreError);
 
   const unavailable = app({ store: {} });
   unavailable.cx = { notify() { unavailable.notified = true; } };
   dataTools.restoreLatest(unavailable, undefined);
-  assert.ok(unavailable.ui.restoreError);
+  assert.ok(unavailable.ui.settings.restoreError);
   assert.equal(unavailable.notified, true);
 });
 
@@ -501,20 +526,20 @@ test("habitica actions: connect validates, saves credentials and starts a sync",
     const cx = makeCx();
     a.habiticaUserInput.set_value("bad id!");
     habiticaActions.connectHabitica(a, cx);
-    assert.equal(a.ui.habiticaFormError, "userId");
+    assert.equal(a.ui.habitica.habiticaFormError, "userId");
     assert.equal(cx.tasks.length, 0);
 
     a.habiticaUserInput.set_value(PATH);
     a.habiticaTokenInput.set_value("bad token!");
     habiticaActions.connectHabitica(a, cx);
-    assert.equal(a.ui.habiticaFormError, "apiToken");
+    assert.equal(a.ui.habitica.habiticaFormError, "apiToken");
 
     a.habiticaTokenInput.set_value(TOKEN);
     habiticaActions.connectHabitica(a, cx);
     await Promise.all(cx.tasks);
     await flush();
-    assert.equal(a.ui.connecting, false);
-    assert.equal(a.ui.habiticaFormError, null);
+    assert.equal(a.ui.habitica.connecting, false);
+    assert.equal(a.ui.habitica.habiticaFormError, null);
     assert.equal(a.applied.length, 1);
     assert.equal(a.applied[0].value.userId, PATH);
     assert.equal(a.applied[0].opts.resetMeta, true);
@@ -524,8 +549,15 @@ test("habitica actions: connect validates, saves credentials and starts a sync",
     const saved = await fs.readFile(home + "/data/todo-forest/habitica.json", "utf8");
     assert.match(saved, /user_12345678/);
 
-    for (const patch of [{ loading: true }, { ui: { connecting: true } }, { sync: { running: true } }, { sync: { disconnecting: true } }]) {
-      const blocked = app(patch);
+    const blockedCases = [
+      (b) => { b.loading = true; },
+      (b) => { b.ui.habitica.connecting = true; },
+      (b) => { b.habiticaController.sync.running = true; },
+      (b) => { b.habiticaController.sync.disconnecting = true; },
+    ];
+    for (const block of blockedCases) {
+      const blocked = app();
+      block(blocked);
       habiticaActions.connectHabitica(blocked, { notify() {} });
       assert.equal(blocked.applied.length, 0);
     }
@@ -539,16 +571,16 @@ test("habitica actions: connect validates, saves credentials and starts a sync",
     habiticaActions.connectHabitica(io, cx2);
     await Promise.all(cx2.tasks);
     globalThis.__HERDR_MOCK__ = old;
-    assert.equal(io.ui.connecting, false);
-    assert.equal(io.ui.habiticaFormError, "io");
+    assert.equal(io.ui.habitica.connecting, false);
+    assert.equal(io.ui.habitica.habiticaFormError, "io");
     assert.equal(io.applied.length, 0);
 
     const noSpawn = app();
     noSpawn.cx = { notify() { noSpawn.notified = true; } };
     const res = habiticaActions.connectHabitica(noSpawn, undefined);
     assert.equal(res, null);
-    assert.equal(noSpawn.ui.connecting, false);
-    assert.equal(noSpawn.ui.habiticaFormError, "io");
+    assert.equal(noSpawn.ui.habitica.connecting, false);
+    assert.equal(noSpawn.ui.habitica.habiticaFormError, "io");
     assert.equal(noSpawn.notified, true);
   } finally {
     await fs.rm(home, { recursive: true, force: true });
@@ -563,41 +595,42 @@ test("habitica actions: edit, cancel, disconnect request and sync now guards", a
     const a = app();
     habiticaActions.cancelEditHabitica(a, cx);
     assert.equal(a.habiticaUserInput.value(), "");
-    assert.equal(a.ui.editingHabitica, false);
+    assert.equal(a.ui.habitica.editingHabitica, false);
 
     a.habiticaUserInput.set_value("typed");
     habiticaActions.editHabitica(a, cx);
-    assert.equal(a.ui.editingHabitica, true);
-    assert.equal(a.ui.habiticaFocus, "user");
+    assert.equal(a.ui.habitica.editingHabitica, true);
+    assert.equal(a.ui.habitica.habiticaFocus, "user");
     assert.equal(a.habiticaUserInput.focused, true);
-    assert.equal(a.ui.confirmDisconnect, false);
+    assert.equal(a.ui.habitica.confirmDisconnect, false);
 
     const blocked = app({ loading: true });
     habiticaActions.editHabitica(blocked, cx);
-    assert.equal(blocked.ui.editingHabitica, false);
+    assert.equal(blocked.ui.habitica.editingHabitica, false);
 
     habiticaActions.requestDisconnect(a, cx);
-    assert.equal(a.ui.confirmDisconnect, true);
+    assert.equal(a.ui.habitica.confirmDisconnect, true);
     habiticaActions.cancelDisconnect(a, cx);
-    assert.equal(a.ui.confirmDisconnect, false);
-    const blockedReq = app({ ui: { connecting: true } });
+    assert.equal(a.ui.habitica.confirmDisconnect, false);
+    const blockedReq = app({ ui: { habitica: { connecting: true } } });
     habiticaActions.requestDisconnect(blockedReq, cx);
-    assert.equal(blockedReq.ui.confirmDisconnect, false);
+    assert.equal(blockedReq.ui.habitica.confirmDisconnect, false);
 
-    a.habitica = { status: "ready", client: {} };
-    a.sync = { running: false, disconnecting: false, closed: false };
+    const ctl = a.habiticaController;
+    ctl.habitica = { status: "ready", client: {} };
+    ctl.sync = { running: false, disconnecting: false, closed: false };
     a.state.habitica.blockedUntil = 0;
     habiticaActions.syncHabiticaNow(a, cx);
     assert.equal(a.started.length, 1);
-    a.sync.running = true;
+    ctl.sync.running = true;
     habiticaActions.syncHabiticaNow(a, cx);
-    a.sync.running = false;
-    a.sync.disconnecting = true;
+    ctl.sync.running = false;
+    ctl.sync.disconnecting = true;
     habiticaActions.syncHabiticaNow(a, cx);
-    a.sync.disconnecting = false;
-    a.habitica = { status: "missing", client: null };
+    ctl.sync.disconnecting = false;
+    ctl.habitica = { status: "missing", client: null };
     habiticaActions.syncHabiticaNow(a, cx);
-    a.habitica = { status: "ready", client: {} };
+    ctl.habitica = { status: "ready", client: {} };
     a.state.habitica.blockedUntil = Date.now() + 60000;
     habiticaActions.syncHabiticaNow(a, cx);
     assert.equal(a.started.length, 1);
@@ -619,12 +652,12 @@ test("habitica actions: disconnect success, refusal, io failure and unavailable 
       a.cleared = 0;
       a.applied = [];
       a.started = [];
-      a.beginDisconnect = () => { a.beginCalls += 1; return a.beginResult; };
-      a.endDisconnect = () => { a.endCalls += 1; };
-      a.waitForPass = async () => { a.waitCalls += 1; };
-      a.clearHabiticaCredentials = () => { a.cleared += 1; };
-      a.applyHabiticaCredentials = (value, opts) => a.applied.push({ value, opts });
-      a.startSync = (c) => a.started.push(c);
+      a.habiticaController.beginDisconnect = () => { a.beginCalls += 1; return a.beginResult; };
+      a.habiticaController.endDisconnect = () => { a.endCalls += 1; };
+      a.habiticaController.waitForPass = async () => { a.waitCalls += 1; };
+      a.habiticaController.clear = () => { a.cleared += 1; };
+      a.habiticaController.apply = (value, opts) => a.applied.push({ value, opts });
+      a.habiticaController.start = (c) => a.started.push(c);
       return a;
     };
 
@@ -641,10 +674,10 @@ test("habitica actions: disconnect success, refusal, io failure and unavailable 
     assert.equal(ok.endCalls, 1);
     assert.equal(ok.waitCalls, 1);
     assert.equal(ok.cleared, 1);
-    assert.equal(ok.ui.confirmDisconnect, false);
+    assert.equal(ok.ui.habitica.confirmDisconnect, false);
 
     const closed = make();
-    closed.sync = { closed: true };
+    closed.habiticaController.sync = { closed: true };
     const cxClosed = makeCx();
     habiticaActions.disconnectHabitica(closed, cxClosed);
     await Promise.all(cxClosed.tasks);
@@ -661,14 +694,14 @@ test("habitica actions: disconnect success, refusal, io failure and unavailable 
     await Promise.all(cxIo.tasks);
     globalThis.__HERDR_MOCK__ = old;
     assert.equal(io.endCalls, 1);
-    assert.equal(io.ui.habiticaFormError, "io");
+    assert.equal(io.ui.habitica.habiticaFormError, "io");
     assert.equal(io.cleared, 0);
 
     const noSpawn = make();
     noSpawn.cx = { notify() { noSpawn.notified = true; } };
     habiticaActions.disconnectHabitica(noSpawn, undefined);
     assert.equal(noSpawn.endCalls, 1);
-    assert.equal(noSpawn.ui.habiticaFormError, "io");
+    assert.equal(noSpawn.ui.habitica.habiticaFormError, "io");
     assert.equal(noSpawn.notified, true);
   } finally {
     await fs.rm(home, { recursive: true, force: true });

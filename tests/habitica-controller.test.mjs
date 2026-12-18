@@ -19,7 +19,15 @@ function makeApp() {
   const app = {
     cx: makeCx(),
     loading: false,
-    ui: {},
+    ui: {
+      habitica: {
+        connecting: false,
+        editingHabitica: false,
+        habiticaFocus: null,
+        confirmDisconnect: false,
+        habiticaFormError: null,
+      },
+    },
     state: {
       habitica: {
         lastSyncAt: 1234,
@@ -77,11 +85,11 @@ test("controller owns account metadata resets and disconnect transitions", () =>
   assert.deepEqual(app.state.habitica.ignored, ["remote_1"]);
 
   // Clearing resets the account metadata, clears the form and saves.
-  app.ui.editingHabitica = true;
+  app.ui.habitica.editingHabitica = true;
   ctl.sync.lastSummary = { ok: true, done: false };
   ctl.clear();
   assert.equal(ctl.habitica.status, "missing");
-  assert.equal(app.ui.editingHabitica, false);
+  assert.equal(app.ui.habitica.editingHabitica, false);
   assert.equal(ctl.sync.lastSummary, null);
   assert.deepEqual(app.state.habitica, EMPTY_META);
   assert.equal(app.saveCount, 1);

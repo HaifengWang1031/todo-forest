@@ -6,7 +6,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TIERS, plantArtForTier } from "../src/core/timer.js";
+import { TIERS, plantArtForTier } from "../src/focus/plant.js";
 import { IMPORT_RE, findImportCycles, viewStateWrites } from "./lint-rules.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

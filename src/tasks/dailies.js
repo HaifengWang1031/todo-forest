@@ -1,20 +1,17 @@
 // Daily actions: add, check off for today, rename, reorder, pause, and the
-// repeat schedule. timer.js decides what is due; this module only writes.
+// repeat schedule. recurrence.js decides what is due; this module only writes.
 
+import { MAX_SUB_ITEMS, NOTE_LIMIT, cleanText, dayOf, newId } from "../focus/text.js";
 import {
-  MAX_SUB_ITEMS,
-  NOTE_LIMIT,
-  cleanText,
   dailyDueOnDay,
-  dayOf,
-  newId,
   normalizeRepeat,
   toggleDailyDay,
   toggleDailySub as nextDailySub,
-} from "../core/timer.js";
-import { isDayKey, shiftDay } from "../core/stats.js";
-import { dailyVisible } from "../core/derive.js";
+} from "../focus/recurrence.js";
+import { isDayKey, shiftDay } from "../focus/stats.js";
+import { dailyVisible } from "../focus/derive.js";
 import { rememberDeleted } from "../habitica/sync-state.js";
+import { forgetItem } from "../actions/ui-actions.js";
 
 export function addDaily(app, cx) {
   if (app.loading) return;
@@ -61,7 +58,7 @@ export function deleteDaily(app, id, cx) {
     () => {
       rememberDeleted(app.state, d);
       app.state.dailies = app.state.dailies.filter((x) => x.id !== id);
-      app.forgetItem("daily", id);
+      forgetItem(app, "daily", id);
     },
     cx,
   );

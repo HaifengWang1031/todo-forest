@@ -4,18 +4,16 @@
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import {
-  BREAK_MINUTES,
   TIERS,
-  formatClock,
   plantArtForTier,
-  progressRatio,
-  remainingMs,
   stageForRatio,
   tierForStage,
   tierSize,
-} from "../../core/timer.js";
-import * as sessions from "../../actions/sessions.js";
-import * as todos from "../../actions/todos.js";
+} from "../../focus/plant.js";
+import { formatClock } from "../../focus/text.js";
+import { BREAK_MINUTES, progressRatio, remainingMs } from "../../focus/focus.js";
+import * as sessions from "../../focus/sessions.js";
+import * as todos from "../../tasks/todos.js";
 import { button, card, linkButton, press } from "../ui.js";
 import { askGiveUp, cancelGiveUp, dismissDoneCard } from "../../actions/ui-actions.js";
 

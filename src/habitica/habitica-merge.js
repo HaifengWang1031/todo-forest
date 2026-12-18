@@ -3,7 +3,8 @@
 // side wins conflicts; every successful write updates the snapshot so a pass
 // stopped by its budget can resume from the next field.
 
-import { DAILY_HISTORY_LIMIT, NOTE_LIMIT, cleanText, normalizeRepeat } from "../core/timer.js";
+import { NOTE_LIMIT, cleanRemoteId, cleanText } from "../focus/text.js";
+import { DAILY_HISTORY_LIMIT, normalizeRepeat } from "../focus/recurrence.js";
 import {
   dailyRemoteSnapshot,
   remoteScheduleSupported,
@@ -13,7 +14,6 @@ import {
   todoRemoteSnapshot,
 } from "./habitica-mapping.js";
 import { detachTask } from "./sync-state.js";
-import { cleanRemoteId } from "./sync-normalize.js";
 import { decide } from "./habitica-decision.js";
 import { createSubMerger } from "./habitica-merge-subs.js";
 
