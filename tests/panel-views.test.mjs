@@ -110,6 +110,11 @@ test("structure: a full panel has the same ids in the same order in both languag
   assert.deepEqual(enTree.map((r) => r.id), expectedIds());
   assert.equal(enTree.find((r) => r.id === "tf-play-t1").tooltip, "Start focus bound to this todo");
   assert.equal(enTree.find((r) => r.id === "tf-dedit-d1").tooltip, "Repeat");
+  const enText = textOf(en.panel.render(en.cx));
+  assert.match(enText, /1 tree · 25 min/);
+  assert.match(enText, /12 trees · 5 h/);
+  assert.match(enText, /40 trees total/);
+  assert.doesNotMatch(enText, /1 trees/);
   const english = allStrings(en.panel.render(en.cx));
   const chinese = english.filter((s) => /[\u4e00-\u9fff]/.test(s));
   assert.deepEqual([...new Set(chinese)], ["中文"], "the only Chinese left is the name of the language");

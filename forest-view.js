@@ -12,6 +12,10 @@ import { toggleArchive, toggleExpandedDay } from "./ui-actions.js";
 const ART = "mods/todo-forest/art/";
 const tierKeyOf = (s) => (s.tier && TIERS[s.tier] ? s.tier : tierForMinutes(s.plannedMinutes));
 
+function forestCount(L, grown, minutes) {
+  return L.t(grown === 1 ? "forest.countOne" : "forest.count", grown, formatMinutes(minutes, L));
+}
+
 function plant(s, S) {
   const key = tierKeyOf(s);
   if (s.result === "withered") {
@@ -29,7 +33,7 @@ export function renderTodayForest(v) {
   const grown = day.filter((s) => s.result === "grown");
   const minutes = grown.reduce((n, s) => n + (s.minutes || 0), 0);
   const el = card(S, { gap: 6 }).child(
-    sectionHead(S, L.t("forest.title"), day.length > 0 ? L.t("forest.count", grown.length, formatMinutes(minutes, L)) : null),
+    sectionHead(S, L.t("forest.title"), day.length > 0 ? forestCount(L, grown.length, minutes) : null),
   );
   if (day.length === 0) return el.child(line(S, L.t("forest.empty")).pt(2));
   return el.child(
@@ -178,7 +182,7 @@ export function renderArchive(v) {
                 .text_size(10.5)
                 .text_color(S.dim)
                 .child(
-                  L.t("forest.count", r.grown, formatMinutes(r.minutes, L)) +
+                  forestCount(L, r.grown, r.minutes) +
                     (r.withered > 0 ? " · " + L.t("week.withered") + " " + r.withered : ""),
                 ),
             ),
@@ -224,7 +228,7 @@ export function renderStatsLine(v) {
     .child(dot())
     .child(div().child(L.t("stats.longest", st.streak?.longest ?? 0)))
     .child(dot())
-    .child(div().child(L.t("stats.total", totals.trees)))
+    .child(div().child(L.t(totals.trees === 1 ? "stats.totalOne" : "stats.total", totals.trees)))
     .child(dot())
     .child(div().child(formatMinutes(totals.minutes, L)));
 }

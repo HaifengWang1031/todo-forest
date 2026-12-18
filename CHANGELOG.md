@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2.4.11 — 2026-12-18
+
+### 复评收尾
+
+- **英文单复数修正**：`strings-en.js` 新增 `forest.countOne`（`{0} tree · {1}`）与 `stats.totalOne`（`{0} tree total`），`strings-zh.js` 同步补齐同名键（中文输出不变）；`forest-view.js` 的 `forestCount` 与统计行按数量选择单数/复数，修复英文界面显示 `1 trees` 的问题。`tests/strings.test.mjs` 与 `tests/panel-views.test.mjs` 增加对应断言（269 项测试保持）。
+- **CI 去重**：`scripts/ci.sh` 去掉单独重复运行测试的 `tests` 步骤，由 `tests + coverage` 一次运行完整测试并校验覆盖率门槛（syntax → lint → tests + coverage → herdr-app check）；README 命令说明同步更新。
+- 本轮其余无改动；重新运行 lint、269 项测试、覆盖率与 `scripts/ci.sh` 通过，之后再更新实机英文截图（当前 `light-en-panel.png` 仍显示修复前的 `1 trees`，待用户补拍替换）。
+
 ## 2.4.10 — 2026-12-18
 
 ### 截图证据

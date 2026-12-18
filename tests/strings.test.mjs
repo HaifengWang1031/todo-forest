@@ -46,6 +46,12 @@ test("both languages define the same keys, and Chinese is the default", () => {
   assert.equal(createStrings("fr").lang, "zh");
   assert.equal(zh.t("app.title"), "专注花园");
   assert.equal(en.t("app.title"), "Focus Garden");
+  assert.equal(zh.t("forest.countOne", 1, "25 分钟"), "1 棵 · 25 分钟");
+  assert.equal(en.t("forest.countOne", 1, "25 min"), "1 tree · 25 min");
+  assert.equal(en.t("forest.count", 2, "50 min"), "2 trees · 50 min");
+  assert.equal(zh.t("stats.totalOne", 1), "累计 1 棵");
+  assert.equal(en.t("stats.totalOne", 1), "1 tree total");
+  assert.equal(en.t("stats.total", 2), "2 trees total");
 });
 
 test("placeholders are filled by position, and an unknown key is its own name", () => {

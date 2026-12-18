@@ -49,7 +49,7 @@ npm run lint      # 约定与运行时限制检查
 npm run coverage  # 覆盖率门槛：lines ≥ 95%、branches ≥ 88%、functions ≥ 90%
 npm run bench     # 重绘、派生行、保存耗时
 npm run check     # lint + 测试
-npm run ci        # 语法 + lint + 测试 + 覆盖率 + herdr-app check（未安装则跳过）
+npm run ci        # 语法 + lint + 测试与覆盖率 + herdr-app check（未安装则跳过）
 ```
 
 `.github/workflows/ci.yml` 在 Node 24 与 26 上运行 `npm run ci`（最小 `contents: read` 权限、并发取消与 10 分钟超时）。许可证为 [MIT](LICENSE)。

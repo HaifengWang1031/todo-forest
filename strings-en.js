@@ -141,6 +141,7 @@ export const EN = {
 
   "forest.title": "Today's forest",
   "forest.count": "{0} trees · {1}",
+  "forest.countOne": "{0} tree · {1}",
   "forest.empty": "Nothing planted today yet — plant one",
   "week.title": "Last 7 days",
   "week.today": "Today",
@@ -156,6 +157,7 @@ export const EN = {
   "stats.streak": "{0}-day streak",
   "stats.longest": "Best {0} days",
   "stats.total": "{0} trees total",
+  "stats.totalOne": "{0} tree total",
   "fmt.minutes": "{0} min",
   "fmt.hours": "{0} h",
   "fmt.hoursMinutes": "{0} h {1} min",

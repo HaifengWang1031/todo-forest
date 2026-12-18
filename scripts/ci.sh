@@ -1,7 +1,7 @@
 #!/bin/bash
 # Everything that has to pass before a change ships: syntax, lint, the test
-# suite, the coverage thresholds, and the host's own mod check when herdr-app is
-# installed.
+# suite with its coverage thresholds (one run), and the host's own mod check
+# when herdr-app is installed.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -15,8 +15,7 @@ step() {
 
 step "syntax" bash -c 'for f in *.js tests/*.mjs tests/mocks/*.mjs scripts/*.mjs; do node --check "$f" || exit 1; done'
 step "lint" node scripts/lint.mjs
-step "tests" node --test tests/
-step "coverage" npm run coverage
+step "tests + coverage" npm run coverage
 
 herdr=""
 if command -v herdr-app >/dev/null 2>&1; then

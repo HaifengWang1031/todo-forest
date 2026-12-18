@@ -150,6 +150,7 @@ export const ZH = {
   // forest
   "forest.title": "今日森林",
   "forest.count": "{0} 棵 · {1}",
+  "forest.countOne": "{0} 棵 · {1}",
   "forest.empty": "今天还没有种下树，种一棵吧",
   "week.title": "最近 7 天",
   "week.today": "今天",
@@ -165,6 +166,7 @@ export const ZH = {
   "stats.streak": "连续 {0} 天",
   "stats.longest": "最长 {0} 天",
   "stats.total": "累计 {0} 棵",
+  "stats.totalOne": "累计 {0} 棵",
   // formatting
   "fmt.minutes": "{0} 分钟",
   "fmt.hours": "{0} 小时",
