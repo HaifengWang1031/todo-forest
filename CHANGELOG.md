@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2.4.8 — 2026-12-18
+
+### 实机验证收尾
+
+- 用户于 2026-12-18 在真实 Herdr 中确认 1–6 项全部正常通过：浅色外观、English 界面、展开「更早记录」全部月份、自动同步周期调到 1 小时后的定时触发、断开后换账号重连界面、真实 429 限流。README 的「验证状态」与「已知限制」同步更新；仓库未新增对应截图（`docs/screenshots/` 仍只有既有的 `zh-panel.png`），未伪造任何实机证据。
+- 本轮无源码改动；提交前重新执行 lint、269 项测试、覆盖率、`scripts/ci.sh` 与无声明文件干净副本验证。
+
 ## 2.4.7 — 2026-12-18
 
 ### 复评收尾与加固
@@ -13,7 +20,7 @@
 
 - `node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`node --test tests/` **269/269 通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`，共 32 个顶层测试模块）；`npm run coverage` 通过（约 99.4 / 91.3 / 97.5，`main.js` 100%，`toggle.js` 100%）；`bash scripts/ci.sh` 全部通过。
 - 不含 `gpui-kit.d.ts` 的干净副本上，守卫从 `tests/mocks/kit-methods.txt` 加载并通过 269 项测试，确认新克隆与 CI 的校验强度不降级。
-- 仍需用户实机确认：浅色外观、英文界面、归档展开、周期定时触发、重连换账号界面与真实 429 尚未有实机证据（不得伪造）；Git 提交作者邮箱是否改为 GitHub noreply 待用户提供地址。
+- 实机确认与提交邮箱：6 项实机验证随后由用户确认通过（见 2.4.8）；Git 提交作者邮箱是否改为 GitHub noreply 仍待用户提供地址。
 
 ## 2.4.6 — 2026-12-18
 
