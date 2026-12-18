@@ -1,0 +1,23 @@
+{
+  "place": "none",
+  "title": "专注花园",
+  "palette": [
+    {
+      "title": "专注花园 · 右侧栏",
+      "command": "layout.toggle",
+      "args": {
+        "id": "focus-panel"
+      },
+      "words": "todo forest focus timer 专注 待办 森林 计时 番茄钟 habitica 同步"
+    },
+    {
+      "title": "专注花园 · 独立标签页",
+      "command": "tab.new",
+      "args": {
+        "mod": "todo-forest",
+        "name": "专注花园"
+      },
+      "words": "todo forest focus timer 专注 待办 森林 计时 番茄钟 habitica 同步"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "todo-forest",
+  "version": "2.4.5",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "lint": "node scripts/lint.mjs",
+    "bench": "node scripts/bench.mjs",
+    "check": "node scripts/lint.mjs && node --test tests/",
+    "ci": "bash scripts/ci.sh"
+  }
+}

@@ -1,0 +1,252 @@
+# 更新记录
+
+## 2.4.5 — 2026-12-18
+
+### 架构与可维护性
+
+- **中和规范化边界**：新增 `sync-normalize.js`（无 import，仅 `REMOTE_ID_RE`、`cleanRemoteId`、`normalizeTimezoneOffset`）；`sync-state.js`、`habitica-mapping.js`、`habitica-sync.js`、`habitica-merge.js` 统一从它导入，消除 `habitica-mapping.js` → `sync-state.js` 的反向依赖；`timer.js` 的 `normalizeSub` 也改用 `cleanRemoteId`，不再内联同一正则。
+- **表单清理去重**：新增 `habitica-form.js` 的 `resetHabiticaForm(app)`，统一清空 `editingHabitica`、`habiticaFocus`、`habiticaFormError`、`confirmDisconnect` 并 blur/清空两个凭据输入框；`ui-actions.js` 的 `resetSettingsUi`、`habitica-actions.js` 的连接成功/取消编辑与 `habitica-controller.js` 的 `clear()` 共用。
+- **待办子项合并分阶段**：`habitica-merge.js` 的 `mergeTodoSubs` 从约 230 行的集中五阶段拆为 `makeSubContext` 与 `syncRemovedLocalSubs`、`recreateRemotelyDeletedSubs`、`mergeCommonSubs`、`pushLocalAddedSubs`、`pullRemoteAddedSubs` 五个阶段函数加薄调度，行为不变（542 行）。
+- **同步默认状态复用**：`habitica-sync.js` 改为调用 `defaultSyncState()` 构造缺失的同步状态，不再内联一份默认对象。
+- **视图写状态门禁加强**：`scripts/lint-rules.mjs` 的 `viewStateWrites` 补上 `app.x++/--`、复合赋值（`??=`/`&&=`/`||=`）、`Object.assign(app...)`/`Reflect.set(app...)`、`let/var`/裸别名与非 `app` 对象（如 `application`）负向边界；`tests/lint-rules.test.mjs` 补对应夹具（测试数保持 231 项）。
+- **工程化口径**：`scripts/lint.mjs` 分开统计 `*.test.mjs` 与辅助 `.mjs`，输出 `52 sources, 22 test files, 4 test helpers, 4 scripts, 8 artwork files`；`scripts/bench.mjs` 支持 `--samples=N`（默认 3，范围 1–7），每项输出中位数 `ms` 与 `min`/`max`，顶层包含 `samples`。README 不再固化易过期精确区间，改为量级加波动上限并指向当次 `--json` 输出；2.4.4 的 bench 记录改写为量级说明。
+
+### 测试与验证
+
+- 全仓 **231 项全部通过**（22 个 `*.test.mjs` 测试文件 + 4 个辅助 `.mjs`）；`node scripts/lint.mjs` 报告 52 个源文件、22 个测试文件、4 个辅助测试模块、4 个脚本、8 个 artwork 文件无问题；`bash scripts/ci.sh` 全部通过（syntax、lint、231 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空。
+- 2026-12-18 本机多次运行 `node scripts/bench.mjs --json`（`samples: 3`）：重绘稳定约 2–3 ms（单次 min–max 约 2.0–3.5，首次含 JIT 约 7–10 ms）、设置卡打开约 1.8–2.4 ms、计时中约 1.8–2.2 ms、缓存每日行约 0.05–0.10 ms（重算约 0.55–0.70 ms）、保存 415 KB 约 1.2–2.6 ms。采样会随机器负载波动，精确 median/min/max 以当次命令输出为准。
+- 真实数据目录未改动（只读核对哈希/大小/权限与周期/任务计数未变）；用户已在真实界面按住检查开关、分段选择与文字链接的按压反馈（周期步进此前也已确认）；浅色、英文、归档展开、周期定时触发与重连换账号界面仍由 mock/单测覆盖，待真实界面确认。
+
+## 2.4.4 — 2026-12-18
+
+### 修复与加固
+
+- **周期启动被拒的整周期退避**：`auto-sync.js` 的 `run()` 在 `start()` 被拒且 `reason === "periodic"` 时同时记录 `lastPeriodicTryAt`；每小时的到期检查不会在同一个周期内不断重新排队，满一个周期后才再次到期重试（自动 pass 被拒仍按 30 秒冷却并保留 pending）。README 周期说明与 `tests/auto-sync.test.mjs` 同步更新。
+- **关闭设置卡清理完整**：`ui-actions.js` 抽出 `clearConfirmations(app)` 并让 `keyboard.js` 的 Esc 确认态清理共用；关闭设置卡时额外清空 `confirmDisconnect`、`editingHabitica`、`habiticaFocus`、`habiticaFormError`，blur 并清空 `habiticaUserInput` / `habiticaTokenInput`，避免下次打开残留编辑/断开确认或敏感输入。
+- **`App` 契约补全**：`panel.js` 的 JSDoc typedef 补上实际使用的 `dial`（`drag/angle/lastRaw`）、`inputLang`、`lastReq`、`stringsCache`、`dailyCache`、`sessionIndex` 与 `habiticaController`，与 init/视图/动作/控制器字段一致。
+- **命令通道异常隔离**：`commands.js` 的 `runCommands` 捕获 `cx.spawn` 抛错并返回 `null`、安全调用 `cx.notify?.()`；命令 handler 现在 `await` 并捕获同步/异步拒绝，单个失败命令不会终止循环。
+- **视图写状态门禁加强**：`scripts/lint-rules.mjs` 的 `viewStateWrites` 覆盖 `app.ui.expanded[key] =` 等方括号路径、`delete app.x`、本地别名（`const ui = app.ui; ui.x =`）与解构别名（`const { ui } = app` / `const { ui: panelUi } = app`），同时不误报读取与其他对象的别名；`scripts/lint.mjs` 的 theme 提示补上 `panel-render.js`。
+- **架构解耦**：新增 `sync-state.js` 收纳同步状态结构与清洗（`REMOTE_ID_RE`、`cleanRemoteId`、`normalizeTimezoneOffset`、快照/关联/账号记录清洗、`addIgnored`/`rememberDeleted`/`clearTaskLink`/`detachTask`、`mergeIgnored` 与 `preserveUndoSync`）；`store.js` 持久层不再依赖 `habitica-mapping.js`（`store.js` → `sync-state.js`），`habitica-mapping.js` 只保留 API 形状转换、快照与创建载荷（362→212 行）。`undo.js` 只保留通用撤销核心（无 Habitica 导入，50 行），`panel.js` 组合根注入 `preserveUndoSync` 钩子保留任务关联/墓碑语义；键盘与设置卡共用 `clearConfirmations`。
+- **交互与测试打磨**：`ui.js` 的 chip 高度 22→26px；`tests/strings.test.mjs` 增加中英键集双向校验；`tests/paths.test.mjs` 实际通过 `createStore` 写入 `state.json` 并验证与 `habitica.json` 同目录；`tests/lint-rules.test.mjs`、`tests/commands.test.mjs`、`tests/auto-sync.test.mjs`、`tests/habitica-mapping.test.mjs`、`tests/undo.test.mjs`、`tests/panel-settings.test.mjs`、`tests/panel-habitica.test.mjs` 新增/加强对应用例。
+
+### 测试与验证
+
+- 全仓 **231 项全部通过**（22 个测试文件）：`auto-sync` 13（周期被拒整周期退避）、`commands` 3（spawn 抛错与异步 handler 拒绝）、`lint-rules` 4（方括号/delete/别名夹具）、`panel-habitica` 26（关闭设置卡取消编辑/断开确认）、`panel-settings` 13（关闭设置卡清理完整）、`habitica-mapping` 8（墓碑合并与截断）、`undo` 8（通用撤销无钩子回退与保留钩子），其余计数见 README。
+- 2026-12-18 本机实测：`node --test tests/` 231/231 通过；`node scripts/lint.mjs` 报告 50 个源文件、22 个测试文件与 4 个辅助测试模块（当时合并显示为 26 个测试文件）、4 个脚本、8 个 artwork 文件无问题；`bash scripts/ci.sh` 全部通过（syntax、lint、231 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；bench 当时单次记录：稳定重绘约 2–4 ms（首次含 JIT 约 7–9 ms）、每日行缓存约 0.06–0.07 ms（重算约 0.6 ms，快约 8–10 倍）、保存 415 KB 约 2–3 ms（2.4.5 起改为多次采样并输出 median/min/max，精确值以当次命令为准）。
+- 真实数据目录未改动（只读核对哈希/大小/权限与周期/任务计数）；归档展开、周期触发、重连换账号界面、浅色/英文界面仍由 mock/单测覆盖，待真实界面人工确认；按压反馈的实机检查见 2.4.5。
+
+## 2.4.3 — 2026-12-18
+
+### 架构与可维护性
+
+- **路径唯一真相源**：`paths.js` 新增 `pathsFor(homeDir)`，`habitica-credentials.js` 不再自行拼接 `data/todo-forest`/`habitica.json` 字面量，`store.js` 与凭据存储共用同一目录布局；新增 `tests/paths.test.mjs` 断言两者解析一致。
+- **同步控制器独占状态机与账号元数据**：`habitica-controller.js` 新增 `beginDisconnect/endDisconnect/waitForPass/close/resetAccountMeta`，`habitica-actions.js` 不再直接写 `sync.disconnecting` 或等待 `sync.promise`，`panel.close()` 改由控制器置关闭标志；重新连接/断开时清空 `lastSyncAt/lastError/blockedUntil/timezoneOffset/ignored` 与 `sync.lastSummary`，避免换账号后显示旧同步时间或旧 partial 提示。
+- **组合根进一步收薄**：从 `panel.js` 抽出 `panel-tick.js`（心跳与 active 会话推进）、`keyboard.js`（Esc 逐层退出）、`panel-render.js`（元素树组装与主题读取）；`panel.js` 由 488 行降至 409 行（2.4.4 补全 `App` 契约后为 417 行），只做组合根接线、状态/持久化/撤销与委托；补全 `App` 契约（JSDoc typedef 覆盖视图与动作使用的主要字段/方法；2.4.4 补齐内部字段 `dial`/`inputLang`/`lastReq`/`habiticaController`/`dailyCache`/`sessionIndex`/`stringsCache`）。
+- **收敛动作层模板**：`spawn-task.js` 新增 `spawnTask`，统一处理 `cx.spawn` 同步失败兜底，`data-tools.js` 与 `habitica-actions.js` 的 4 处重复 try/catch 移入共用封装；`commands.js` 对 `nextCommand()` 拒绝与 handler 抛错做隔离。
+- **视图不写状态成为门禁**：`ui-actions.js` 新增 `dismissNotice` 与 `toggleArchive`，`banner-view.js` 不再直接写 `app.notice`；`scripts/lint-rules.mjs` 抽出 `IMPORT_RE`、`findImportCycles`、`viewStateWrites` 纯函数，`scripts/lint.mjs` 新增“`*-view.js` 不得给 `app.*` 赋值”规则，并允许三个文案模块；新增 `tests/lint-rules.test.mjs` 对环检测/导入扫描/写状态规则做合成夹具自测。
+- **文案拆分**：`strings.js` 拆为 `strings-zh.js`、`strings-en.js` 与格式化/调度文本模块（597 行 -> 97 行；中英文表 263/250 行），远离 600 行上限；lint 的白名单改为三个文案模块。
+
+### 修复与改进
+
+- **自动同步退避与就绪恢复**：`start()` 被拒和 `spawn` 失败（`onPassFinished(null)`）都按 30 秒冷却退避并保留 pending（周期启动被拒的整周期退避见 2.4.4），不再每 2 秒重试；`noteLocalChange` 未就绪时不推进 baseline，`auto-sync.js` 新增 `resume()` 并在凭据就绪时由控制器调用，使离线期间的本地改动恢复就绪后自动排队；`refresh()` 取消共享的 periodic 定时器时会把 pending 改动重排为自动 pass。
+- **重连/断开的同步元数据重置**：见上；补面板端到端测试（重连时旧 `lastSyncAt`/`ignored`/`timezoneOffset`/`lastSummary` 立即清空，旧 partial 提示消失）。
+- **关闭设置卡清理确认与错误态**：`toggleSettings` 关闭时同时清除 `confirmRestore/confirmClear`、恢复提示与备份错误/完成态，避免下次打开残留。
+- **归档可展开全部月份**：“更早记录”默认显示最近 6 个月，月份更多时提供“展开全部（N 个月）/收起更早记录”按钮（`ui.showAllArchive`），不再限制历史月份不可见。
+- **触达尺寸**：`ui.js` 的 `SIZE.icon` 24→28、`smallIcon` 20→24、`step` 26→28。
+- **文档纠偏**：修正 2.4.2 条目中 `panel.js` 行数/职责与 `paths.js` 统一进度；README 更新目录表、同步元数据重置字段、lint 门禁、归档展开与已知限制、验证状态。
+
+### 测试与验证
+
+- 新增 16 项测试（总计 **226 项全部通过**）：`tests/habitica-controller.test.mjs` 2 项（控制器状态机、元数据重置、拒绝 spawn）、`tests/paths.test.mjs` 2 项（单一布局与 store/凭据一致）、`tests/commands.test.mjs` 2 项（前缀分发、异常与关闭通道）、`tests/lint-rules.test.mjs` 3 项（环检测、导入扫描、视图写状态规则自测）、`tests/auto-sync.test.mjs` +2 项并改写 1 项（拒绝启动退避、spawn 失败 null 退避、未就绪恢复、共享 periodic 定时器的 refresh 竞态）、`tests/panel-auto-sync.test.mjs` +2 项（离线改动就绪后自动排队、拒绝 spawn 退避）、`tests/panel-habitica.test.mjs` +1 项（重连元数据重置与旧 partial 清理）、`tests/panel-settings.test.mjs` +1 项（关闭设置卡清理确认/错误）、`tests/panel-views.test.mjs` +1 项（归档展开）。
+- 2026-12-18 本机实测：`node --test tests/` 226 项全过；`node scripts/lint.mjs` 报告 49 个源文件、22 个测试文件与 4 个辅助测试模块、4 个脚本、8 个 artwork 文件无问题；`bash scripts/ci.sh` 全部通过（syntax、lint、226 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；bench 稳定重绘约 2.6–3.9 ms（首次含 JIT 约 8.5–9.2 ms）、每日行缓存 0.068–0.070 ms（重算 0.624–0.63 ms，快约 9 倍）、保存 415 KB 约 2.2–3.0 ms。
+- 真实数据目录未改动；周期步进按压反馈已由用户实机确认，其余控件按压态（含新增归档展开按钮）、周期定时触发与重连换账号界面仍待真实界面人工确认。
+
+## 2.4.2 — 2026-12-18
+
+### 架构重构
+
+- **抽出周期设置领域模块**：新增 `sync-period.js`，集中 1–168 小时范围、默认 24、预设步进、`cleanPeriodHours`、`periodMsForHours` 与 `stepPeriodHours`；`store.js`、`settings.js`、`habitica-view.js`、`panel.js` 改为依赖它，`auto-sync.js` 只保留调度规则并注入 `getPeriodMs`。
+- **拆分动作层与同步控制器**：`settings.js` 只保留设置动作；新增 `data-tools.js`（备份、恢复、清空历史与确认态）、`habitica-actions.js`（连接、更新凭据、断开、立即同步）、`ui-actions.js`（视图触发的 UI 状态切换）与共享 `spawn-task.js`；新增 `habitica-controller.js` 持有 `habitica`/`sync` 状态和同步 pass 状态机，`panel.js` 由 589 行降至 488 行（组合根保留状态、生命周期、撤销、缓存与渲染，Habitica 状态与同步通过 getter/委托交给控制器；2.4.3 起再抽出 tick、键盘与渲染），视图不再直接写 `app.ui`。
+- **消除反向依赖与重复**：新增 `item-key.js` 切断 `inputs.js` → `item-view.js` 的依赖；新增 `paths.js` 数据目录模块并让 `store.js` 接入（`habitica-credentials.js` 的路径字面量在 2.4.3 统一；`store.js` / `habitica-credentials.js` 保留原导出）；新增 `commands.js` 与 `shared-keys.js`，`panel.js` 与 `toggle.js` 共用命令前缀分发与共享 key；`toggle.js` 改走 `press()`，获得与其他控件一致的按压态。
+- **门禁与文档**：`scripts/lint.mjs` 增加 import 环检测；README 目录表、约定与已知限制同步更新。
+
+### 修复
+
+- **周期清洗边界**：`cleanPeriodHours` 现在对 `null`、空串/空白、布尔值、数组、对象等非数值回退默认 24（此前 `Number(null/""/false/[])=0` 会被钳到 1 小时），数值仍限制在 1–168 并取整；补齐边界测试。
+- **自动同步不丢待同步改动**：`start()` 被拒时保留 pending，不再让这次改动被静默丢弃；未就绪期间的本地改动不再推进 baseline（2.4.3 起由控制器在就绪时调用 `resume()` 真正自动排队，并补上失败退避）；补充测试。
+- **凭据最终 chmod 防御性失败**：临时文件替换前已是 0600，原子替换后的最后一次防御性 `chmod` 失败不再把已成功保存的凭据误报为 `io`，目标文件仍保持 0600。
+- `linkButton` 去掉对内层显式文字色无效的 hover/active 颜色配置，保留按压底色与不透明度反馈；`stepButton` 去掉无效的 activeColor 配置。
+
+### 测试与验证
+
+- 全仓 **210 项全部通过**（加强断言：周期清洗边界、自动同步 pending 保留与未就绪改动、凭据最终 chmod、按压精确不透明度 0.55/0.65/0.7/0.8、toggle 按压态；lint 44 个源文件并检查无 import 环）。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（210 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实数据目录未改动。
+- 周期设置控件与到期重检由 mock 端到端测试覆盖；周期步进按钮按压反馈已由用户实机确认，其余控件按压态与周期定时触发仍待真实界面人工确认。
+
+## 2.4.1 — 2026-12-18
+
+### 修复
+
+- **可点击控件补上按压视觉反馈**：`ui.js` 的公共 `press()` 之前只挂 `hover`，按下时没有样式变化。现在统一挂 GPUI `active` 样式：按住时整体不透明度降低（默认 0.7；开关与分段选择加强到 0.55；文字链接按钮加强到 0.65 并叠加选中底色；步进按钮 0.8 并换成选中底色且保持图标文字颜色）；覆盖设置开关、模式选择、周期步进、分段选择、chip、按钮、文字链接按钮、复选框、切换开关与横幅动作等所有经由 `press()` 的控件。
+- 设置卡测试与自动同步面板测试新增按压态断言（存在 `active` 回调、不透明度在 0 与 1 之间、步进按钮按下背景为选中色）；全仓 **210 项全部通过**。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（210 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实数据目录未改动。按压样式结构由 mock 校验，真实界面按住效果需人工确认（未做真实指针自动化）。
+
+## 2.4.0 — 2026-12-18
+
+### 新增
+
+- **可调的周期性同步检测**：设置卡 Habitica 已连接区域新增「自动同步周期」步进控件，可在预设之间调整周期（1/2/4/6/12/24/48/72/168 小时，即 1 小时到 7 天，默认 24 小时），旁边有说明行；调整后立即保存到 `state.settings.syncPeriodHours`，并显示在「自动同步」说明行中（中英文）。
+  - 状态迁移与清洗：旧状态缺少该字段时补默认 24；读取时把非法值回退到 24，并限制在 1–168 小时、取整。
+  - 调度器 `auto-sync.js` 新增 `getPeriodMs` 注入：到期判断、失败后的重试间隔、限流阻塞时的延迟上限都使用当前设置周期；周期检查定时器间隔改为 `min(1 小时, 周期/4)` 自适应（4 小时及以上每 1 小时检查，1 小时周期每 15 分钟检查）；周期 pass 的定时器触发前会再次校验当前周期是否仍到期。
+  - 新增 `refresh()`：在设置里改变周期时立即按新周期重排检查并重新判断是否到期；缩短周期使账号立即到期时排队一次自动同步，调长周期会取消已排队但不再到期的周期 pass。
+  - 连接提示与「自动同步」说明改为按当前设置周期显示，默认仍为 24 小时。
+
+### 测试与验证
+
+- 新增 5 项测试：`tests/store.test.mjs` 周期设置清洗与范围限制 1 项；`tests/auto-sync.test.mjs` 3 项（周期清洗/步进与格式、配置周期下的到期判断/重试间隔/自适应检查间隔、`refresh()` 重排与取消）；`tests/panel-auto-sync.test.mjs` 1 项（设置卡步进调整周期、缩短到 1 小时立即到期并自动同步、边界与持久化）。更新文案断言与既有设置断言；全仓 **210 项全部通过**。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（210 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实数据目录未改动。
+- 周期设置控件与到期重检由 mock 端到端测试覆盖；尚未在真实界面点击该步进控件或等待周期到达观察触发。
+
+## 2.3.0 — 2026-12-18
+
+### 新增
+
+- **主动自动同步（本地改动 + 24 小时周期）**：新增 `auto-sync.js` 调度器并在 `panel.js` 接入。
+  - 本地待办/每日任务发生同步相关改动（新增、删除、完成、标题/备注、待办子项、每日排程与完成日）后，约 2 秒去抖合并触发一次自动双向同步；只对同步字段计算指纹，关联快照、墓碑、排序、`paused`、每日任务子项、会话和设置变化不触发。
+  - 两次自动 pass 启动至少间隔 30 秒（冷却期间的新改动排队），遵循 Habitica 对后台脚本的间隔规范；全部用宿主 `cx.timer.after`（不使用 `setTimeout/setInterval`）。
+  - 距上次成功同步满 24 小时自动更新一次：每小时检查一次是否到期，启动时也检查一次（到期则 2 秒后执行）；定时尝试失败后 24 小时内不重复重试；限流窗口内延后；从未成功同步过（`lastSyncAt` 为 0）时等待用户操作。
+  - 预算耗尽且无错误时 30 秒后自动续跑；自动 pass 出错不循环重试；关闭面板或断开时取消排队与周期定时器；手动「立即同步」会取消已排队的自动 pass。
+  - 设置卡已连接区域新增「自动同步」说明，连接提示与预算提示文案更新为主动同步说法（中英文）。
+
+### 测试与验证
+
+- 新增 11 项测试：`tests/auto-sync.test.mjs` 7 项（同步字段指纹范围、去抖与 30 秒冷却、就绪/断开/关闭守卫、启动被拒、运行中改动与预算部分续跑、限流窗口延后、24 小时检查与每日重试上限及每小时链），`tests/panel-auto-sync.test.mjs` 4 项（本地新增待办与每日合并推送、完成与删除已关联待办触发同步与墓碑规则、启动补同步与每小时到期检查、限流延后/无凭据跳过/close 取消定时器）。更新既有文案断言；全仓 **205 项全部通过**。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（205 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实数据目录未改动。
+- 自动同步定时器由 mock 宿主定时器验证；尚未在真实界面等待 2 秒或 24 小时观察触发。
+
+## 2.2.4 — 2026-12-18
+
+### 修复
+
+- **同步完成 Promise 的生命周期收口**：pass 无论是成功、被取消、异常兜底还是关闭面板时结束，都会清空 `sync.promise` 并递增 `sync.finished`，不再常驻一个已完成 Promise；移除只赋值不读取的 `sync.task` 字段。断开仍在有 pass 时等待它结束再清除凭据；关闭面板保持在宿主给的约 250 ms 响应预算内，只置取消信号、不等待在途请求（任务在下一个请求前停止并跳过保存与重绘），并更正 2.2.3 更新记录中“关闭面板路径同样等待任务收尾”的误述。
+- **备份/恢复失败不再静默或给出误导提示**：`backupNow` / `restoreLatest` 的 `spawn` 同步抛错时分别显示本地化的“暂时无法执行备份/恢复”（新增 `set.backupUnavailable`、`set.backupFailed`、`set.restoreUnavailable` 中英文案）；`restoreLatest` 在存储层抛错时设置 `ui.restoreError` 并提示，而不是显示“还没有备份”；`backupError` 不再拼进 `banner.saveFailed`；重新发起恢复或关闭设置卡会清除恢复错误。
+
+### 测试与验证
+
+- 新增 1 项设置与数据工具回归测试：`spawn` 抛错时的备份/恢复提示、存储层恢复异常不误报“还没有备份”、重新发起恢复清除错误且正常备份成功、英文界面文案；同步测试改用 `sync.finished` 计数等待 pass 结束，并断言结束后 `sync.promise` 为 null；全仓 **194 项全部通过**。README 的 bench 数字更新为 2026-12-18 本机 3 次实测范围（重绘约 2.1–2.6 ms、每日行缓存比重算快约 7–10 倍、保存 415 KB 约 2–2.5 ms）。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（194 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实数据目录未改动。
+
+## 2.2.3 — 2026-12-18
+
+### 修复
+
+- **断开连接在真实运行时不会等待进行中的同步**：评分复测发现 `cx.spawn()` 在真实运行时返回 `Task { cancel(), is_done() }` 而不是 Promise，`disconnectHabitica` 里的 `await app.sync.promise`（当时存的是 `Task`）会立刻继续，导致 `disconnecting` 被提前复位、在途 pass 继续发剩余请求并在断开后回写同步元数据。现在 `startSync` 自行发布一个原生完成 Promise（`sync.promise`）并在任务结束时 resolve，`Task` 句柄另存于 `sync.task`；断开等待该完成 Promise 后才清除凭据与复位状态，`shouldStop` 仍会在下一个请求前取消 pass。关闭面板只置取消信号（不等待在途请求，见 2.2.4 的更正）。
+- `backupNow` / `restoreLatest` 捕获 `spawn` 同步抛错并给出反馈/重绘，不再让异常逃出点击回调；`startSync` 失败路径复位 `running` / `task` / `taskCx` / `promise`。
+- 文档修正：删除 README 已知限制里与“真实账号同步已验证成功”矛盾的陈旧条目，并把 `Task` 非 Promise 的运行时差异与断开语义写清楚。
+
+### 测试与验证
+
+- `tests/helpers.mjs` 的 mock `spawn` 改为返回与运行时一致的 `Task` 形状（`{ cancel, is_done }`，非 thenable），并新增 4 项测试：mock 返回 Task 形状、**请求在途时断开**（等待 pass 结束、只发 1 个请求、下一请求前取消、`lastSyncAt` 不更新、凭据在 pass 结束后才删除）、凭据 `load` 的 `exists` 兜底、`clear` 对无法识别 `unlink` 错误的 `exists` 兜底；凭据 13 项、面板连接区 24 项、全仓 **193 项全部通过**。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（193 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；TMPDIR 的 `tf-*` 历史残留已清理且测试后无新增；真实数据目录仍为 0700、`habitica.json` 0600，`state.json` 同步元数据（`lastSyncAt`、`lastError: null`、`timezoneOffset: -480`、5 条每日任务已关联）未变。
+
+## 2.2.2 — 2026-12-18
+
+### 修复
+
+- **点击「连接」后界面一直停在「同步中…」**：点击回调的 `Context` 只在本次宿主调用内有效，`settings.connectHabitica` 在 `await saveCredentials` 之后仍把它传给 `startSync(cx)` 并调用 `cx.notify()`；`startSync` 已把 `sync.running` 置为 true，随后 `c.spawn` 因过期上下文失败，任务没有启动，界面便永远停在「同步中…」，也没有发出任何请求、没有错误记录。现在连接、断开、立即备份、恢复备份都在点击当下通过 `cx.spawn(async (taskCx) => …)` 启动，之后只用任务自己的 `AsyncContext` 通知重绘；同步任务把它的 `AsyncContext` 交给客户端做 30 秒请求超时定时器，并在结束时用任务上下文通知。`startSync` 捕获 `spawn` 失败并复位 `running` / `promise`，不会再冻结「立即同步」按钮；`connectHabitica` / `disconnectHabitica` 也捕获凭据读写的意外异常。
+- 同步超时与断开路径在任务 `AsyncContext` 下运行（`sync.taskCx`），避免继续依赖初始化时保存的上下文调度定时器。
+
+### 测试与验证
+
+- 新增 2 项面板连接区回归测试：点击 `Context` 在 `await` 后失效时连接仍能完成一次同步；`spawn` 抛错时 `sync.running` 复位、按钮回到「立即同步」；面板连接区 22 项、全仓 **189 项全部通过**。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（189 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实运行时已成功保存凭据（`habitica.json` 0600、数据目录 0700）并显示已连接；用户在界面点「立即同步」后真实同步成功（`lastSyncAt` 写入、`lastError` 为空、`timezoneOffset: -480`、5 条每日任务已关联）。
+
+## 2.2.1 — 2026-12-18
+
+### 修复
+
+- **真实 Herdr 运行时 `fs/promises` 兼容**：运行时只提供 `readFile`、两参数 `writeFile`、`readdir`、`exists`、`unlink`、`mkdir`，没有 `chmod`/`rename`/`rm`/`stat`。`habitica-credentials.js` 不再依赖这些缺失的 API：目录 0700、临时文件与最终文件 0600 以及原子替换在运行时通过 `herdr.exec` 的 `chmod`/`mv` 完成（检测到 `fs.chmod`/`fs.rename` 时在 Node 测试环境直接使用），`writeFile` 只用两参数，删除改用 `unlink`；`loadCredentials` 不再只认 `e.code === "ENOENT"`，缺失文件同时按错误消息与 `exists` 兜底判断，非目录路径仍返回 `io`。这修复了真实界面点击「连接」时报告「无法读写本机凭据文件」以及启动即显示 io 提示的问题。
+- `store.js`：备份写入改用两参数 `fs.writeFile`，旧备份清理改用 `fs.unlink`（不再调用运行时没有的 `fs.rm`）。
+- 抽出 `createCredentialsStore({ fsImpl, execImpl })` 便于测试模拟运行时子集；`tests/mocks/herdr.mjs` 增加 `exec` 导出并在测试 helper 中重置调用记录。
+
+### 测试与验证
+
+- 新增 3 项凭据测试（运行时 fs 子集下 chmod/mv 保存、加载与清理；非目录路径判 io；chmod/mv 命令失败或无法启动时返回 io 且不留下临时文件）；凭据 11 项、全仓总计 **187 项全部通过**。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（187 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实 `state.json` 未被改动（SHA-256 仍为 `8f9fab08…d52a`、仍为 915 字节，数据目录无 `habitica.json`）；TMPDIR 无 `tf-*` 残留。
+- 真实 Habitica 账号连接仍待用户在插件界面重新输入凭据后验证。
+
+## 2.2.0 — 2026-12-18
+
+### 新增
+
+- **Habitica 双向同步**：在设置卡里连接 Habitica 账号（User ID + API Token 由用户本人输入），待办与每日任务双向同步；同步**只由用户点击触发**（「连接」成功后一次、之后点「立即同步」），不做启动同步、轮询或本地改动触发的后台请求，也没有任何后台自动化调用；连接区显示掩码 ID、上次同步时间、本地化错误类别与已脱敏消息、限流窗口（带可再试时间）与预算耗尽提示，已连接时可点「更新凭据」原地替换凭据并「重新连接」；每个请求有 30 秒宿主定时器超时，挂起的请求不会锁死同步或断开；支持需确认的「断开连接」。
+- `habitica-credentials.js`：凭据独立文件 `data/todo-forest/habitica.json`（保存时把数据目录收紧为 0700、文件 0600、每次写入用带唯一后缀的临时文件 + `rename` 原子写、清空时删除遗留的 `habitica.json.*.tmp`、格式校验、失败返回错误而不抛出）；凭据不进入 `state.json`、备份、撤销快照、shared、通知或渲染文本。
+- `habitica-client.js`：Habitica API v3 客户端（tasks / checklist / score / user），不抛错、不重试、不 sleep；支持由面板注入的宿主定时器做 30 秒请求超时，覆盖 fetch 与读取 JSON 响应体（超时归类为 network 并取消定时器）；错误分类（credentials / network / auth / not-found / rate-limit / validation / server / http / protocol / api），解析限流响应头与 `Retry-After`，错误消息脱敏 token 与 User ID。
+- `habitica-mapping.js` `habitica-merge.js` `habitica-import.js` `habitica-sync.js`：字段映射与快照清洗（标题 120、备注 200、空白折叠）；已关联待办/每日任务的三路合并（冲突本地胜、双方相同只收敛）；待办子项 ↔ Habitica checklist 五阶段合并；按标题配对、导入远端未完成 todo 与 daily；首次批量创建与本地已完成项计分；单次手动同步请求预算 24、429 阻塞窗口、`remaining <= 1` 主动停止；时区从 `GET /user` 取一次并保存；`sessionOutdated` 经 `getTask` 复核；单任务出错时错误消息以任务标题作前缀。
+- `habitica-view.js`：设置卡里的 Habitica 连接区（未连接/读取中/损坏/读写失败/已连接/断开确认），输入框带无障碍标签，令牌输入框掩码显示。
+- 同步状态：`lastError` / `blockedUntil` / `lastSyncAt` 持久化在 `state.habitica`，启动加载凭据时保留、只有重新连接成功才重置；阻塞窗口内点「立即同步」不发请求并显示可再试时间；远端删除的任务留在本地并标「仅本地」。
+
+### 变更
+
+- 状态文件升到 `version: 3`：读取 v2 自动升级并补齐 `state.habitica`；任务保留有效关联与 `habiticaDetached`，损坏的关联/快照被清洗；`normalizeSub` 保留合法的 checklist `hid`。
+- 删除待办/每日任务或清空已完成时，对已关联任务写入远端 id 墓碑（`ignored`，上限 200），解除本地关联但不删除远端，避免导入回生。
+- 首次按标题配对时只把配对上的子项放入合并基线，远端独有的 checklist 项保留并由合并导入本地，不再被删除。
+- 同步的「今日」完成状态按 Habitica 时区（`localDayAt`）计算；界面仍按本机时区。profile 返回的 `timezoneOffset` 缺失或非法时不再写入 0 并固化，而是保持空值、本轮按本机时区计算，下次手动同步再读取。
+- 连接失败/同步异常的兜底保留已持久化的 `blockedUntil`，不再清零。
+- 首次按标题配对后的当轮合并错误也会带上任务标题前缀；连接提示与文档改为「连接成功后会立即同步一次」，凭据提示补充「保存时数据目录收紧为 0700」；已连接时可点「更新凭据」→「重新连接」原地替换凭据（打开时聚焦用户 ID，Esc 或取消清空输入并移除焦点，切换语言保留输入值与焦点）；断开等待挂起请求时立即重绘显示「正在断开…」；`syncHabitica` 接受 `shouldStop`，断开或关闭面板时正在进行的 pass 在下一个请求前取消且不更新 `lastSyncAt`；请求超时覆盖读取 JSON 响应体；同步异常的兜底保留未过期 `blockedUntil` 并清掉过期值。
+- 远端 monthly 任务有多个 `daysOfMonth` 或非空 `weeksOfMonth` 时跳过排程双向写入，保留远端规则。
+- 撤销与同步：撤销删除会恢复任务关联并把远端 id 从 `ignored` 移除；对仍存在的任务撤销只回滚内容，保留当前关联、快照与子项 `hid`，撤销后的值在下次手动同步按本地改动推送；撤销「恢复备份」会把恢复前快照里的墓碑合并进当前 `ignored`（去重、上限 200），避免丢失恢复前的删除记录。
+- 断开连接期间阻止新的同步启动，避免「立即同步」点击与断开的清理竞态。
+- 设置卡在「界面语言」与「数据」之间加入 Habitica 区域；新增 `habitica.*` 中英文案键（含动态错误/表单错误族与 `habitica.partial` / `habitica.connecting`）。
+- `ui.inputRow` 支持可选的 `label` 无障碍标签，并挂在内部 `Input` 元素上。
+
+### 测试与验证
+
+- 新增测试：凭据 8 项、客户端 12 项、映射 8 项、同步引擎 20 项、面板连接区 20 项；2.2.0 时全仓总计 **184 项全部通过**（2.2.1 为 187 项）。
+- 抽出 `tests/fake-habitica.mjs`（内存 Habitica 服务器 + 假 fetch 适配器 + 失败结果构造），同步引擎与面板测试共用；`bootPanel` 支持预置 `habitica.json`（0600）与替换 `fetch`。
+- 新增回归覆盖：请求 30 秒超时（含响应体挂起）与超时后可断开、断开/关闭时在下一请求前取消进行中的 pass、异常兜底保留未过期阻塞窗口并清掉过期值、已连接原地更新凭据（聚焦/Esc/切语言保留输入与焦点）、断开中立即重绘提示、从面板真实耗尽预算并续跑的部分同步提示、首次配对合并错误标题前缀、profile 时区缺失重取、撤销恢复备份保留墓碑、并发保存凭据使用唯一临时文件与清理。
+- 2026-12-18 本机：`node scripts/lint.mjs` 无问题；`bash scripts/ci.sh` 全部通过（当时 184 项测试、`herdr-app check` 通过）；`herdr-app status` 的 `errors` 为空；真实 `state.json` 未被改动（SHA-256 仍为 `8f9fab08…d52a`）。
+- 尚未用真实 Habitica 账号联调（需要用户本人输入凭据）；同步协议行为对照过 Habitica 源码与官方 API Usage Guidelines，并由内存假服务器覆盖；新设置区未在真实窗口用真实账号点过，也未在实机切换浅色外观或英文。
+
+## 2.1.0 — 2026-12-18
+
+### 修复
+
+- 长周期每日任务的连续天数不再被固定 500 天回看上限截断：按到期日回溯到 `startDate` 或最早记录日，覆盖每月 every=12、每年 26 次、每 99 周与更长的每月连续完成。
+- 应用关闭期间结束的专注按 `active.endsAt` 记录日期与结束时间，不再算到重启当天；leave 模式重启时枯萎的树按最后一次看到的时间归因。
+- 清空已完成时释放被删条目的备注/子项输入框（`forgetItem`）。
+- 最新备份损坏时跳过并回退到更早的可解析备份，界面告知跳过了几份；全部不可读才提示没有备份。
+- 来自更新版本的状态文件不再被静默按 v2 清洗回写：原文备份为 `future-*` 并显示提示 banner；恢复备份时也会跳过未来版本。
+- leave 模式心跳写盘从每 5 秒降到最多每 15 秒（内存里的 `lastSeenAt` 仍每 5 秒刷新）。
+- `derive.js` 改用 `dailySignature` 作为每日行缓存 key，删除另一套重复的 repeat key 逻辑。
+- 无障碍：圆盘、纯图标按钮、勾选框、chip、分段按钮、开关、步进按钮都带 `accessibility_label`；圆盘通过 `cx.focus_handle()` 与 `track_focus` 接收键盘，点击圆盘（显示强调描边）后方向键调分钟并落盘，关闭面板时释放句柄；恢复备份时严格校验版本号与状态字段，并按「读不出来 / 更新版本」分别提示。
+
+## 2.0.0 — 2026-12-17
+
+### 新增
+
+- 待办与每日任务：点标题改名、上移下移、暂停与启用、备注与子清单。
+- 排程：每年周期、开始日期（步进与「今天」）。
+- 设置：隐藏今日无需的任务、界面语言（中文 / English，标签栏按钮跟随）、立即备份、从最近备份恢复、清空历史与统计。
+- 出错提示：保存失败 banner 与重试、状态文件损坏提示。
+- 撤销：删除、清空、改名、恢复备份都有 12 秒撤销。
+- 键盘：面板里有输入框持有键盘时，Esc 依次退出改名、排程编辑器、确认框。
+
+### 变更
+
+- `panel.js` 重写为组合根（输入框的生命周期在 `inputs.js`，圆盘的指针换算在 `dial.js`），动作与视图拆成独立模块，删除 `garden.js`。
+- 文案集中到 `strings.js`（zh / en），颜色集中到 `theme.js`。
+- 状态文件升到 `version: 2`：逐字段清洗，90 天以前的会话折进按月归档，写入冲突与损坏文件都先备份。
+- 保存改为串行、只写最新快照。
+- 每日行与按日会话索引加了缓存，重绘不再重算。
+- 测试从 mock 事件测试改为 95 项：纯逻辑、存取、文案、撤销、派生缓存、面板端到端、视图结构与主题、性能预算。mock 构件对照 `gpui-kit.d.ts` 校验每个方法。
+- 工程化：lint、基准、CI 脚本、README。
+
+### 修复
+
+- 保存的语言在加载时没有传到两个输入框的占位符：输入框只在切换语言时重建，现在采用状态时也会按状态里的语言重建。
+- 有些控件没有 tooltip 文本（设置里的备份、恢复、清空，排程编辑器的「今天」「收起」，暂停徽标，banner 的关闭按钮），`ui.js` 仍把 undefined 传给 `tooltip()`，真实运行时会让整块面板报错并停在上一帧。现在只有字符串才挂 tooltip，mock 也会拒绝非字符串。
+
+## 此前
+
+圆盘计时（5–180 分钟）、单色植物素材、每日任务排程（重复周期、间隔、激活日、每月第 N 天）、完成 toast 一键勾掉待办。

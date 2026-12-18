@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Dependencies and debug logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local environment and keys
+.env
+.env.*
+*.pem
+
+# Todo Forest runtime data and Habitica credentials (never commit user data)
+habitica.json
+habitica.json.*.tmp
+state.json
+backups/
+
+# Temporary and editor files
+*.tmp
+*.swp
+*~
+coverage/
+.nyc_output/
