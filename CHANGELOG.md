@@ -1,5 +1,33 @@
 # 更新记录
 
+## 2.4.6 — 2026-12-18
+
+### 发布卫生与工程化
+
+- **自动生成声明文件不再入库**：`gpui-kit.d.ts` 与 `tests/gpui-kit.d.ts` 取消 Git 跟踪并写入 `.gitignore`；`tests/mocks/element.mjs` 在声明文件存在时继续按方法名校验，缺失时安全跳过并在注释中说明原因，保证新克隆与 CI 在没有该文件时仍能完整运行 lint、测试与覆盖率（已用无 `gpui-kit.d.ts` 的干净副本验证）。
+- **许可证与包元数据**：新增 MIT `LICENSE`；`package.json` 升至 2.4.6，移除 `private`，补 `description`、`author`、`license`、`engines.node >= 24` 与 `coverage` 脚本。
+- **GitHub Actions 与覆盖率门禁**：新增 `.github/workflows/ci.yml`（Node 24 运行 `npm run ci`）；`npm run coverage` 使用 Node 内置 test coverage，门槛 lines ≥ 95%、branches ≥ 88%、functions ≥ 90%；`scripts/ci.sh` 在测试后执行覆盖率步骤。
+- **覆盖率统计修复**：`tests/helpers.mjs` 的 `bootPanel` 改为加载同一份 `panel.js` 模块（每次实例化新 Panel、仍使用独立临时 home），toggle 测试统一使用固定的 `?copy=toggle` 副本，使 Node 的跨进程覆盖率正确汇总全部端到端测试。
+
+### 架构与可维护性
+
+- **合并模块拆分**：三路合并决策函数 `decide` 移至中性的 `habitica-decision.js`（12 行）；待办 checklist 五阶段合并移入 `habitica-merge-subs.js` 并导出 `createSubMerger`（233 行）；`habitica-merge.js` 由 542 行降至 305 行，保持原行为与导入无环。
+
+### 测试
+
+- 新增 5 个测试文件、34 项测试（总计 **265 项全部通过**）：`tests/actions.test.mjs` 12 项（待办/每日任务动作、数据工具、Habitica 连接操作及错误/不可用分支）、`tests/ui-modules.test.mjs` 9 项（输入框生命周期、Esc 层级、主题回退、spawn 兜底、表单清理）、`tests/panel-core.test.mjs` 4 项（面板组合根查找、共享状态异常、撤销与保存失败、关闭容错）、`tests/habitica-import.test.mjs` 6 项（标题配对/子项配对、远端导入、批量创建与协议错误、合并决策）、`tests/edge-cases.test.mjs` 3 项（自动同步定时器异常、圆盘边界、toggle 渲染）。
+- 覆盖率从 lines 83.09% / branches 73.88% / functions 56.92% 提升到约 **99.4% / 91.3% / 97.5%**（门槛 95/88/90）；`habitica-actions.js`、`habitica-import.js`、`panel.js`、`keyboard.js`、`inputs.js`、`theme.js`、`spawn-task.js`、`habitica-form.js`、`todos.js`、`dailies.js` 等主要模块达到或接近全覆盖。
+
+### 文档
+
+- README 由 111 行 / 17 KB 精简至 100 行 / 约 7.2 KB；Habitica 详细行为（连接与显示、触发时机、同步范围与冲突、凭据与运行时细节）拆到 `docs/habitica.md`；更新目录表、命令、覆盖率门槛、CI、许可证与生成文件说明。
+
+### 测试与验证
+
+- `node scripts/lint.mjs` 报告 `54 sources, 27 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`node --test tests/` 265/265 通过；`npm run coverage` 通过（实测约 99.4/91.3/97.5）；`bash scripts/ci.sh` 全部通过（syntax、lint、265 项测试、coverage、`herdr-app check`）；`herdr-app status` 的 `errors` 为空。
+- 2026-12-18 本机 `node scripts/bench.mjs --json`（`samples: 3`）：首次重绘 7.373 ms，稳定重绘 2.380 ms [2.228–2.700]，设置卡打开 2.152 ms [2.138–2.469]，专注中 1.946 ms [1.915–2.000]，缓存每日行 0.066 ms [0.061–0.068]，重算 0.587 ms [0.574–0.600]，缓存会话索引 0 ms，重建 0.015 ms [0.015–0.024]，保存 415 KB 状态 1.735 ms [1.225–1.984]；随后一次无 `--json` 采样结果在相近区间（稳定重绘 2.393 ms，保存 1.567 ms）。数值随机器负载波动，以当次输出为准。
+- 干净副本（无 `gpui-kit.d.ts`）lint、265 项测试与覆盖率全部通过；临时目录残留 0。所有测试使用临时 home 与假 fetch，不触发真实网络；未读取真实 `habitica.json` 内容（仅核对 125 字节、0600），`state.json` 只读核对任务/关联/同步字段计数与验收基线一致。
+
 ## 2.4.5 — 2026-12-18
 
 ### 架构与可维护性

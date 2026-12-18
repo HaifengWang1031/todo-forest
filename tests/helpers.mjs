@@ -149,9 +149,9 @@ export function runAfterTimers(cx) {
   for (const t of due) t.fn(cx);
 }
 
-// Load a fresh copy of the panel (with its own herdr command queue) against
-// a temporary home. state, when given, is written to state.json first (an
-// object, or a string for a damaged file).
+// Load the panel module (shared across the file; each test builds its own
+// Panel instance) against a temporary home. state, when given, is written to
+// state.json first (an object, or a string for a damaged file).
 export async function bootPanel(
   name,
   { state = null, panelShown = true, credentials = null, credentialsRaw = null, fetchImpl = null } = {},
@@ -182,7 +182,7 @@ export async function bootPanel(
   }
   const prevFetch = globalThis.fetch;
   if (fetchImpl) globalThis.fetch = fetchImpl;
-  const Panel = (await import("../panel.js?copy=panel-" + name)).default;
+  const Panel = (await import("../panel.js")).default;
   const panel = new Panel();
   const cx = makeCx();
   panel.init(cx);

@@ -57,7 +57,7 @@ test("settings: interruption rule, sound, and the language of the whole panel", 
   assert.equal(panel.state.settings.sound, false);
 
   // The tab-bar copy follows the language too.
-  const Toggle = (await import("../toggle.js?copy=toggle-settings")).default;
+  const Toggle = (await import("../toggle.js?copy=toggle")).default;
   const toggle = new Toggle();
   const tcx = makeCx();
   toggle.init(tcx);
@@ -424,7 +424,7 @@ test("toast: clicking the completion toast completes the todo while the panel is
   const { panel, cx, g, saved, cleanup } = await bootPanel("toast", {
     state: { todos: [{ id: "t_e2e", text: "写周报", note: "", sub: [], done: false, createdAt: 1, doneAt: null }] },
   });
-  const Toggle = (await import("../toggle.js?copy=toggle-toast")).default;
+  const Toggle = (await import("../toggle.js?copy=toggle")).default;
   const toggle = new Toggle();
   const tcx = makeCx();
   toggle.init(tcx);
