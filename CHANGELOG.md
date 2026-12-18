@@ -1,5 +1,12 @@
 # 更新记录
 
+## 2.4.12 — 2026-12-18
+
+### Node 24 兼容修复
+
+- GitHub Actions 首次运行发现 Node 24 矩阵失败：Node 24 的 `node --test` 会把位置参数目录 `tests/` 当作模块路径（`Cannot find module .../tests`），Node 26 才支持目录参数。`package.json` 的 `test` / `check` / `coverage` 脚本去掉目录参数，改用测试运行器默认发现（仍为 28 个测试文件、269 项测试）。
+- 已在 Node v24.24.0 临时运行时和 Node v26.8.2 本机验证：`npm test` 269/269 通过，`npm run coverage` 约 99.4 / 91.4 / 97.6 通过，`bash scripts/ci.sh` 通过；并用 GitHub Actions 的 Node 24 / 26 矩阵复验。
+
 ## 2.4.11 — 2026-12-18
 
 ### 复评收尾
