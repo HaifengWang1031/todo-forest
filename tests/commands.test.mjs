@@ -2,7 +2,7 @@
 // handler and a closed channel.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COMMAND_PREFIX, commandName, runCommands } from "../commands.js";
+import { COMMAND_PREFIX, commandName, runCommands } from "../src/app/commands.js";
 
 test("commandName strips only the mod prefix", () => {
   assert.equal(COMMAND_PREFIX, "todo-forest.");

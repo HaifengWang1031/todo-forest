@@ -6,15 +6,15 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { resetMock, tempHome } from "./helpers.mjs";
 
-const { pathsFor, dataDir, statePath, backupDir, credentialsDir, credentialsPath } = await import("../paths.js");
-const { createCredentialsStore } = await import("../habitica-credentials.js");
+const { pathsFor, dataDir, statePath, backupDir, credentialsDir, credentialsPath } = await import("../src/core/paths.js");
+const { createCredentialsStore } = await import("../src/habitica/habitica-credentials.js");
 const {
   createStore,
   normalizeState,
   dataDir: storeDataDir,
   statePath: storeStatePath,
   backupDir: storeBackupDir,
-} = await import("../store.js");
+} = await import("../src/core/store.js");
 
 test("pathsFor is the single layout for state, backups and credentials", () => {
   assert.deepEqual(pathsFor("/home/tester"), {

@@ -4,8 +4,8 @@
 // three-way decision outcome.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createImporter } from "../habitica-import.js";
-import { decide } from "../habitica-decision.js";
+import { createImporter } from "../src/habitica/habitica-import.js";
+import { decide } from "../src/habitica/habitica-decision.js";
 
 const TODAY = "2026-12-18";
 const NOW = 1000;

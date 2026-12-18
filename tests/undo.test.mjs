@@ -1,8 +1,8 @@
 // The undo stack and what applying an entry restores.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { UNDO_TTL_MS, applyUndo, createUndo } from "../undo.js";
-import { preserveUndoSync } from "../sync-state.js";
+import { UNDO_TTL_MS, applyUndo, createUndo } from "../src/core/undo.js";
+import { preserveUndoSync } from "../src/habitica/sync-state.js";
 
 const state = (extra = {}) => ({
   version: 3,

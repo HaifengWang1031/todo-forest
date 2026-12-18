@@ -6,14 +6,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bootPanel, dayKey } from "./helpers.mjs";
 import { bigState } from "./fixtures.mjs";
-import { groupByDay } from "../stats.js";
+import { groupByDay } from "../src/core/stats.js";
 import {
   dailyDoneOnDay,
   dailyDueOnDay,
   dailyScheduleSpec,
   dailyStreakOnDay,
   dailySubDoneOnDay,
-} from "../timer.js";
+} from "../src/core/timer.js";
 
 const ms = (fn, runs) => {
   const t0 = process.hrtime.bigint();

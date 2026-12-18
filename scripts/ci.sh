@@ -13,7 +13,7 @@ step() {
   "$@" || status=1
 }
 
-step "syntax" bash -c 'for f in *.js tests/*.mjs tests/mocks/*.mjs scripts/*.mjs; do node --check "$f" || exit 1; done'
+step "syntax" bash -c 'for f in *.js src/*/*.js src/*/*/*.js tests/*.mjs tests/mocks/*.mjs scripts/*.mjs; do node --check "$f" || exit 1; done'
 step "lint" node scripts/lint.mjs
 step "tests + coverage" npm run coverage
 

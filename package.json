@@ -1,6 +1,6 @@
 {
   "name": "todo-forest",
-  "version": "2.4.12",
+  "version": "2.4.13",
   "description": "Focus timer, todo list and daily task mod for Herdr, with optional two-way Habitica sync.",
   "author": "Haifeng Wang",
   "type": "module",
@@ -10,7 +10,7 @@
     "bench": "node scripts/bench.mjs",
     "check": "node scripts/lint.mjs && node --test",
     "ci": "bash scripts/ci.sh",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-include='*.js' --test-coverage-lines=95 --test-coverage-branches=88 --test-coverage-functions=90"
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include='main.js' --test-coverage-include='src/**/*.js' --test-coverage-lines=95 --test-coverage-branches=88 --test-coverage-functions=90"
   },
   "license": "MIT",
   "engines": {

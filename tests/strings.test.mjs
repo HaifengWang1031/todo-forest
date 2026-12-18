@@ -13,12 +13,21 @@ import {
   scheduleText,
   timeOfDay,
   weekdayLabel,
-} from "../strings.js";
-import { EN } from "../strings-en.js";
-import { ZH } from "../strings-zh.js";
+} from "../src/strings/strings.js";
+import { EN } from "../src/strings/strings-en.js";
+import { ZH } from "../src/strings/strings-zh.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
+const sourceFiles = [];
+for (const name of fs.readdirSync(root).filter((f) => f.endsWith(".js"))) sourceFiles.push(path.join(root, name));
+const walk = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p);
+    else if (e.name.endsWith(".js")) sourceFiles.push(p);
+  }
+};
+walk(path.join(root, "src"));
 
 // Keys the views build at run time, by prefix: the table must cover each
 // family completely.
@@ -101,9 +110,10 @@ function topLevelStrings(args) {
 test("every key the sources ask for exists, and no key in the table is unused", () => {
   const asked = new Set();
   const prefixes = new Set();
-  for (const file of fs.readdirSync(root).filter((f) => f.endsWith(".js"))) {
+  for (const file of sourceFiles) {
     // Comments talk about keys too; only code counts.
-    const src = read(file)
+    const src = fs
+      .readFileSync(file, "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/(^|[^:])\/\/.*$/gm, "$1");
     for (const raw of tArguments(src)) {

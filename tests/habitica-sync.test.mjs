@@ -8,8 +8,8 @@ import { resolve as resolveHook } from "./loader.mjs";
 import { makeServer } from "./fake-habitica.mjs";
 
 registerHooks({ resolve: resolveHook });
-const { normalizeState } = await import("../store.js");
-const { syncHabitica, MANUAL_BUDGET } = await import("../habitica-sync.js");
+const { normalizeState } = await import("../src/core/store.js");
+const { syncHabitica, MANUAL_BUDGET } = await import("../src/habitica/habitica-sync.js");
 const SMALL_BUDGET = 8;
 
 const NOW = new Date(2026, 11, 18, 10, 0, 0).getTime();

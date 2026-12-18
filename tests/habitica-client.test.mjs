@@ -6,7 +6,7 @@ import { registerHooks } from "node:module";
 import { resolve as resolveHook } from "./loader.mjs";
 
 registerHooks({ resolve: resolveHook });
-const { HABITICA_API_BASE, REQUEST_TIMEOUT_MS, createHabiticaClient } = await import("../habitica-client.js");
+const { HABITICA_API_BASE, REQUEST_TIMEOUT_MS, createHabiticaClient } = await import("../src/habitica/habitica-client.js");
 
 const USER = "user-1";
 const TOKEN = "secret-token-123";

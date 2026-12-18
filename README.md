@@ -9,7 +9,7 @@ A focus timer, todo list and daily task mod for Herdr, with optional two-way Hab
 
 ## 安装与入口
 
-把本目录放到 `~/.config/herdr-app/mods/todo-forest/`（`mod.json` 保持在目录根），Herdr 会自动发现 mod；保存任意文件即可热重载。命令面板搜索「专注花园」，`mod.json` 提供「右侧栏」（开关布局里的 `focus-panel` 区块）和「独立标签页」两个入口。
+把本目录放到 `~/.config/herdr-app/mods/todo-forest/`（`mod.json` 与入口 `main.js` 保持在目录根，其余源码在 `src/` 下按职责分区），Herdr 会自动发现 mod；保存任意文件即可热重载。命令面板搜索「专注花园」，`mod.json` 提供「右侧栏」（开关布局里的 `focus-panel` 区块）和「独立标签页」两个入口。
 
 ```sh
 herdr-app check ~/.config/herdr-app/mods/todo-forest
@@ -56,25 +56,26 @@ npm run ci        # 语法 + lint + 测试与覆盖率 + herdr-app check（未�
 
 ### 约定
 
-- 文案只在 `strings.js` / `strings-zh.js` / `strings-en.js`；颜色只来自 `theme()`（由 `theme.js` 映射）；视图 `*-view.js` 只接收 `v = { app, S, L, cx, now, today }`，不直接写 `app.*`。
-- 可点击控件统一走 `ui.js` 的 `press()`：带 hover 与按压态（`active` 降低不透明度：默认 0.7，开关/分段选择 0.55，文字链接 0.65 并换选中底色，步进按钮 0.8 并换选中底色；`toggle.js` 也走同一个 `press()`）。
-- 交互走动作模块（`sessions.js` / `todos.js` / `dailies.js` / `settings.js` / `data-tools.js` / `habitica-actions.js` / `ui-actions.js`）；Habitica 账号状态、pass 状态机与断开/关闭迁移由 `habitica-controller.js` 持有；Habitica 表单清理统一走 `habitica-form.js`；同步状态清洗/墓碑/撤销保留在 `sync-state.js`，远端 id 与时区规范化在 `sync-normalize.js`，合并决策在 `habitica-decision.js`，任务与子项合并分别在 `habitica-merge.js` / `habitica-merge-subs.js`；通用 `undo.js` 不依赖 Habitica。
-- 动作通过 `app.commit` 落盘，异步任务在 `cx.spawn` 中执行（`spawn-task.js` 统一失败兜底）。
+- 文案只在 `src/strings/` 的 `strings.js` / `strings-zh.js` / `strings-en.js`；颜色只来自 `theme()`（由 `src/ui/theme.js` 映射）；视图 `*-view.js` 只接收 `v = { app, S, L, cx, now, today }`，不直接写 `app.*`。
+- 可点击控件统一走 `src/ui/ui.js` 的 `press()`：带 hover 与按压态（`active` 降低不透明度：默认 0.7，开关/分段选择 0.55，文字链接 0.65 并换选中底色，步进按钮 0.8 并换选中底色；`src/app/toggle.js` 也走同一个 `press()`）。
+- 交互走 `src/actions/` 的动作模块（`sessions.js` / `todos.js` / `dailies.js` / `settings.js` / `data-tools.js` / `ui-actions.js`）与 `src/habitica/habitica-actions.js`；Habitica 账号状态、pass 状态机与断开/关闭迁移由 `habitica-controller.js` 持有；Habitica 表单清理统一走 `habitica-form.js`；同步状态清洗/墓碑/撤销保留在 `sync-state.js`，远端 id 与时区规范化在 `sync-normalize.js`，合并决策在 `habitica-decision.js`，任务与子项合并分别在 `habitica-merge.js` / `habitica-merge-subs.js`；通用 `undo.js`（`src/core/`）不依赖 Habitica。
+- 动作通过 `app.commit` 落盘，异步任务在 `cx.spawn` 中执行（`src/app/spawn-task.js` 统一失败兜底）。
 - 运行时禁止 `setTimeout`/`setInterval`/`document`/`localStorage` 等；定时器用宿主 `cx.timer.after`；文本输入框只能在 `init`、事件处理或 `cx.spawn` 中创建（不能在 `render`），由 `panel.inputs` 保管并在条目消失时 `release()`；缓存按对象身份失效，动作要替换数组（`doneDays`/`sub`/`sessions`）；失焦提交用 `cx.timer.after(0, …)` 让 Esc 取消优先；无障碍标签挂在输入控件本身。
-- `scripts/lint.mjs` 检查 import 可达性、无环依赖、源码 600 行上限、运行时限制、文案/颜色约定与视图写状态（覆盖方括号路径、`delete`、`++/--`、`??=`/`&&=`/`||=`、`Object.assign(app...)`/`Reflect.set(app...)` 与 `const/let/var`/裸别名，不误报 `application` 等非 `app` 对象）；纯规则抽在 `scripts/lint-rules.mjs`，由 `tests/lint-rules.test.mjs` 自测；lint 分开统计 `test files` 与 `test helpers`。
+- `scripts/lint.mjs` 递归扫描根目录与 `src/`，三张白名单（主题/文件系统/文案）按相对路径判定；检查 import 可达性、无环依赖、源码 600 行上限、运行时限制、文案/颜色约定与视图写状态（覆盖方括号路径、`delete`、`++/--`、`??=`/`&&=`/`||=`、`Object.assign(app...)`/`Reflect.set(app...)` 与 `const/let/var`/裸别名，不误报 `application` 等非 `app` 对象）；纯规则抽在 `scripts/lint-rules.mjs`，由 `tests/lint-rules.test.mjs` 自测；lint 分开统计 `test files` 与 `test helpers`。
 
 ### 目录
 
+源码统一放在 `src/`，按职责分为六个分区；根目录只保留入口 `main.js`、配置与文档。
+
 | 路径 | 职责 |
 | --- | --- |
-| `main.js` `toggle.js` `commands.js` `shared-keys.js` | 入口按 `props().role` 选 toggle/panel；标签栏按钮；共用命令前缀分发与共享状态 key |
-| `panel.js` `panel-tick.js` `keyboard.js` `panel-render.js` | 组合根（状态、生命周期、撤销、输入与命令接线）；心跳与跨日重绘；Esc 逐层退出；元素树与主题读取 |
-| `*-view.js` `ui.js` `theme.js` `strings.js` `strings-zh.js` `strings-en.js` | 视图与通用构件、主题映射、中英文案 |
-| `inputs.js` `dial.js` `item-key.js` | 输入框生命周期、圆盘指针换算与分钟落盘、条目键 |
-| `sessions.js` `todos.js` `dailies.js` `settings.js` `data-tools.js` `habitica-actions.js` `ui-actions.js` `habitica-form.js` `spawn-task.js` | 动作层、Habitica 表单共享清理、异步任务兜底 |
-| `store.js` `paths.js` `timer.js` `stats.js` `derive.js` `undo.js` `sync-period.js` `auto-sync.js` | 状态存取/迁移与路径布局、计时/排程/统计、派生缓存、通用撤销、周期规则与自动同步调度 |
-| `habitica-controller.js` `habitica-credentials.js` `habitica-client.js` | 同步控制器（凭据加载/应用/清除、pass 状态机、断开/关闭迁移）；凭据独立文件；API v3 客户端（不抛错、不重试、不 sleep、超时由宿主定时器兜底、错误脱敏） |
-| `sync-state.js` `sync-normalize.js` `habitica-mapping.js` `habitica-decision.js` `habitica-merge.js` `habitica-merge-subs.js` `habitica-import.js` `habitica-sync.js` | 同步状态清洗/墓碑/撤销保留；中性规范化；映射与快照；三路合并决策；任务合并与五阶段子项合并；配对/导入/创建；一次同步的预算、限流窗口、错误定位与时区计算 |
+| `main.js` | Herdr 入口：按 `props().role` 选择 toggle/panel，并委托 `render` / `close` |
+| `src/app/` | `panel.js` `panel-render.js` `panel-tick.js` `toggle.js` `commands.js` `keyboard.js` `shared-keys.js` `spawn-task.js`：组合根（状态、生命周期、撤销、输入与命令接线）、心跳与跨日重绘、标签栏按钮、命令前缀分发、共享 key、Esc 逐层退出、元素树与主题读取、异步任务兜底 |
+| `src/ui/` | `ui.js` `theme.js` `inputs.js` `dial.js` 与 `views/` 下 9 个 `*-view.js`：通用构件与 `press()`、主题映射、输入框生命周期、圆盘指针换算与分钟落盘、各卡片渲染（`habitica-view.js` 归 Habitica 子系统） |
+| `src/actions/` | `sessions.js` `todos.js` `dailies.js` `settings.js` `data-tools.js` `ui-actions.js`：专注会话、待办、每日任务、设置、数据工具与通用 UI 状态动作 |
+| `src/core/` | `timer.js` `stats.js` `derive.js` `store.js` `paths.js` `undo.js` `item-key.js`：计时/排程/统计、派生缓存、状态存取/迁移与路径布局、通用撤销、条目键 |
+| `src/habitica/` | `habitica-controller.js` `habitica-credentials.js` `habitica-client.js` `habitica-actions.js` `habitica-form.js` `habitica-view.js` `habitica-mapping.js` `habitica-decision.js` `habitica-merge.js` `habitica-merge-subs.js` `habitica-import.js` `habitica-sync.js` `sync-state.js` `sync-normalize.js` `sync-period.js` `auto-sync.js`：Habitica 连接、凭据独立文件、API v3 客户端（不抛错、不重试、不 sleep、超时由宿主定时器兜底、错误脱敏）、映射、三路合并、同步编排、控件与自动同步调度 |
+| `src/strings/` | `strings.js` `strings-zh.js` `strings-en.js`：中英文案与格式化 |
 | `art/` `icons/` `docs/` `tests/` `scripts/` | 单色 SVG 素材；中文实机截图与 [Habitica 详细文档](docs/habitica.md)；测试与 mock；lint、基准、CI |
 | `.github/workflows/ci.yml` `LICENSE` | GitHub Actions（Node 24 / 26 运行 `npm run ci`）；MIT 许可证 |
 

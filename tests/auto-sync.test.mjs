@@ -10,13 +10,13 @@ import {
   AUTO_PERIOD_MS,
   createAutoSync,
   syncFingerprint,
-} from "../auto-sync.js";
+} from "../src/habitica/auto-sync.js";
 import {
   PERIOD_HOURS_DEFAULT,
   cleanPeriodHours,
   periodMsForHours,
   stepPeriodHours,
-} from "../sync-period.js";
+} from "../src/habitica/sync-period.js";
 
 function makeHarness(overrides = {}) {
   let clock = overrides.startAt ?? AUTO_PERIOD_MS * 3;

@@ -3,8 +3,8 @@
 // schedule editor.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayOf } from "../timer.js";
-import { shiftDay } from "../stats.js";
+import { dayOf } from "../src/core/timer.js";
+import { shiftDay } from "../src/core/stats.js";
 import { bootPanel, click, findById, runAfterTimers, textOf } from "./helpers.mjs";
 
 const add = (panel, cx, text) => {

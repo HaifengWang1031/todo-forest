@@ -9,11 +9,11 @@ import {
   HEARTBEAT_SAVE_MS, recoverPlan, makeSession,
   dayOf, dailyDone, dailyDue, dailyDueOnDay, dailyStreak, toggleDailyDay, normalizeRepeat, dailyScheduleSpec,
   dailySignature, normalizeSub, dailySubDone, toggleDailySub, newId,
-} from "../timer.js";
+} from "../src/core/timer.js";
 import {
   shiftDay, isDayKey, weekdayIndex, daysInMonth, monthKey, recordGrown, recordWithered, displayStreak, lastDays,
   sessionsOn, groupByDay, daySummary, splitMinutes, foldSessions,
-} from "../stats.js";
+} from "../src/core/stats.js";
 
 const at = (y, m, d, h = 12, mi = 0, s = 0) => new Date(y, m - 1, d, h, mi, s).getTime();
 const rep = (freq, extra = {}) => ({ freq, every: 1, days: [true, true, true, true, true, true, true], monthDay: 1, ...extra });

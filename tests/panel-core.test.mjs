@@ -8,9 +8,9 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { dayKey, makeCx, resetMock, runAfterTimers, tempHome, waitFor } from "./helpers.mjs";
-import { COMPLETE_REQUEST_KEY, LANG_KEY } from "../shared-keys.js";
+import { COMPLETE_REQUEST_KEY, LANG_KEY } from "../src/app/shared-keys.js";
 
-const Panel = (await import("../panel.js")).default;
+const Panel = (await import("../src/app/panel.js")).default;
 
 const baseState = () => ({
   version: 3,

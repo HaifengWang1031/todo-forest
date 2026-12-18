@@ -9,14 +9,14 @@
 import * as fs from "node:fs/promises";
 import { bootPanel, dayKey } from "../tests/helpers.mjs";
 import { bigState } from "../tests/fixtures.mjs";
-import { groupByDay } from "../stats.js";
+import { groupByDay } from "../src/core/stats.js";
 import {
   dailyDoneOnDay,
   dailyDueOnDay,
   dailyScheduleSpec,
   dailyStreakOnDay,
   dailySubDoneOnDay,
-} from "../timer.js";
+} from "../src/core/timer.js";
 
 const args = process.argv.slice(2);
 const asJson = args.includes("--json");

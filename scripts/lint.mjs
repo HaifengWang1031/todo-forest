@@ -6,7 +6,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TIERS, plantArtForTier } from "../timer.js";
+import { TIERS, plantArtForTier } from "../src/core/timer.js";
 import { IMPORT_RE, findImportCycles, viewStateWrites } from "./lint-rules.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,7 +28,20 @@ const entries = async (dir, ok) =>
     .map((e) => path.join(dir, e.name))
     .sort();
 
-const sources = await entries(root, (n) => n.endsWith(".js"));
+// Sources may live in nested folders under src/; tests and scripts have
+// their own scanners and are not part of the mod's runtime graph.
+const SKIP = new Set([".git", "node_modules", "tests", "scripts", "coverage"]);
+const walk = async (dir, ok) => {
+  const out = [];
+  for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (!SKIP.has(e.name)) out.push(...(await walk(p, ok)));
+    } else if (e.isFile() && ok(e.name)) out.push(p);
+  }
+  return out;
+};
+const sources = (await walk(root, (n) => n.endsWith(".js"))).sort();
 const testModules = await entries(path.join(root, "tests"), (n) => n.endsWith(".mjs"));
 const tests = testModules.filter((p) => p.endsWith(".test.mjs"));
 const testHelpers = testModules.length - tests.length;
@@ -39,9 +52,9 @@ const CJK = /[\u3400-\u9fff\uf900-\ufaff]/;
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 const FUNC_COLOUR = /\b(rgb|hsl)a?\(/;
 const BROWSER = /\b(document|localStorage|sessionStorage|navigator|setTimeout|setInterval|requestAnimationFrame|require)\b/;
-const ALLOWED_THEME = new Set(["ui.js", "panel.js", "panel-render.js", "toggle.js"]);
-const ALLOWED_FS = new Set(["store.js", "habitica-credentials.js"]);
-const STRING_FILES = new Set(["strings.js", "strings-zh.js", "strings-en.js"]);
+const ALLOWED_THEME = new Set(["src/ui/ui.js", "src/app/panel.js", "src/app/panel-render.js", "src/app/toggle.js"]);
+const ALLOWED_FS = new Set(["src/core/store.js", "src/habitica/habitica-credentials.js"]);
+const STRING_FILES = new Set(["src/strings/strings.js", "src/strings/strings-zh.js", "src/strings/strings-en.js"]);
 
 // Split a source into code, string and comment segments, so a rule can ask
 // about one kind alone.
@@ -135,6 +148,7 @@ for (const file of [...sources, ...testModules, ...scripts]) text.set(file, awai
 for (const [file, raw] of text) {
   const isSource = sources.includes(file);
   const name = path.basename(file);
+  const rel = path.relative(root, file).split(path.sep).join("/");
 
   // Hygiene, for every file.
   if (raw.includes("\t")) fail(file, "a tab character");
@@ -157,7 +171,7 @@ for (const [file, raw] of text) {
 
   const lines = raw.split("\n").length;
   if (lines > MAX_LINES) fail(file, lines + " lines, over the limit of " + MAX_LINES);
-  if (!STRING_FILES.has(name)) {
+  if (!STRING_FILES.has(rel)) {
     const hit = v.strings.find((s) => CJK.test(s));
     if (hit) fail(file, "words outside the strings modules: " + hit.slice(0, 40));
   }
@@ -171,8 +185,8 @@ for (const [file, raw] of text) {
       break;
     }
   }
-  if (/from\s+"(node:)?fs/.test(v.noComments) && !ALLOWED_FS.has(name)) fail(file, "the file system is used outside an allowed module");
-  if (/import\s*\{[^}]*\btheme\b[^}]*\}\s*from\s*"herdr"/.test(v.noComments) && !ALLOWED_THEME.has(name)) {
+  if (/from\s+"(node:)?fs/.test(v.noComments) && !ALLOWED_FS.has(rel)) fail(file, "the file system is used outside an allowed module");
+  if (/import\s*\{[^}]*\btheme\b[^}]*\}\s*from\s*"herdr"/.test(v.noComments) && !ALLOWED_THEME.has(rel)) {
     fail(file, "theme() is read outside ui.js, panel.js, panel-render.js and toggle.js");
   }
 }

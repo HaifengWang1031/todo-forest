@@ -4,9 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import { makeCx, resetMock, tempHome } from "./helpers.mjs";
-import { AUTO_COOLDOWN_MS, AUTO_DEBOUNCE_MS, createAutoSync } from "../auto-sync.js";
-import { dialDown, dialKey, dialMove, dialRawAngle, dialUp, commitMinutes, stepMinutesByKey, setMinutes } from "../dial.js";
-import { FOCUS_PANEL, LANG_KEY } from "../shared-keys.js";
+import { AUTO_COOLDOWN_MS, AUTO_DEBOUNCE_MS, createAutoSync } from "../src/habitica/auto-sync.js";
+import { dialDown, dialKey, dialMove, dialRawAngle, dialUp, commitMinutes, stepMinutesByKey, setMinutes } from "../src/ui/dial.js";
+import { FOCUS_PANEL, LANG_KEY } from "../src/app/shared-keys.js";
 
 test("auto-sync: timer failures, throwing starts and null baselines stay safe", () => {
   let state = { todos: [], dailies: [] };
@@ -156,7 +156,7 @@ test("toggle: findNode guards, shared-language fallback and hidden-panel renderi
   const home = await tempHome("tf-toggle-edge-");
   const g = resetMock(home);
   try {
-    const mod = await import("../toggle.js?copy=toggle");
+    const mod = await import("../src/app/toggle.js?copy=toggle");
     const Toggle = mod.default;
     assert.equal(mod.findNode(null, "x"), null);
     assert.equal(mod.findNode({ id: "a", children: [null, { id: "b" }] }, "x"), null);

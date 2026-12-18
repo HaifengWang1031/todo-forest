@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bootPanel, click, findById, flush, textOf, waitFor } from "./helpers.mjs";
 import { makeServer, fetchFor } from "./fake-habitica.mjs";
-import { AUTO_CHECK_MS, AUTO_COOLDOWN_MS, AUTO_DEBOUNCE_MS, AUTO_PERIOD_MS } from "../auto-sync.js";
-import { UNDO_TTL_MS } from "../undo.js";
+import { AUTO_CHECK_MS, AUTO_COOLDOWN_MS, AUTO_DEBOUNCE_MS, AUTO_PERIOD_MS } from "../src/habitica/auto-sync.js";
+import { UNDO_TTL_MS } from "../src/core/undo.js";
 
 const USER = "user_12345678";
 const TOKEN = "secret_token_abc";
@@ -89,7 +89,7 @@ test("auto sync: a local todo and daily edit share one debounced pass and reach 
 });
 
 test("auto sync: completing and deleting a linked todo trigger passes with the documented rules", async () => {
-  const todos = await import("../todos.js");
+  const todos = await import("../src/actions/todos.js");
   const server = makeServer({ tzOffset: -480 });
   const fetchImpl = fetchFor(server);
   const { panel, cx, cleanup } = await bootPanel("auto-edit", {

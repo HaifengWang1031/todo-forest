@@ -3,14 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makeCx, runAfterTimers } from "./helpers.mjs";
-import { createStrings } from "../strings.js";
+import { createStrings } from "../src/strings/strings.js";
 
 const { InputState } = await import("gpui-base");
-const inputs = await import("../inputs.js");
-const keyboard = await import("../keyboard.js");
-const { buildTheme } = await import("../theme.js");
-const { spawnFrom, spawnTask } = await import("../spawn-task.js");
-const { resetHabiticaForm } = await import("../habitica-form.js");
+const inputs = await import("../src/ui/inputs.js");
+const keyboard = await import("../src/app/keyboard.js");
+const { buildTheme } = await import("../src/ui/theme.js");
+const { spawnFrom, spawnTask } = await import("../src/app/spawn-task.js");
+const { resetHabiticaForm } = await import("../src/habitica/habitica-form.js");
 
 const L = createStrings("zh");
 

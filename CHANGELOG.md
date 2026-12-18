@@ -1,5 +1,13 @@
 # 更新记录
 
+## 2.4.13 — 2026-12-18
+
+### 目录重组（架构审查候选 01）
+
+- 源码从根目录平铺收进 `src/` 六个按职责划分的分区：`app/`（组合根与宿主接线 8 个）、`ui/`（`ui.js` `theme.js` `inputs.js` `dial.js` 与 `views/` 下 9 个视图）、`actions/`（6 个）、`core/`（7 个）、`habitica/`（16 个，含客户端、凭据、映射、合并、同步、`habitica-view.js`、`habitica-actions.js` 与 `sync-*` / `auto-sync`）、`strings/`（3 个）；根目录只保留入口 `main.js`、`mod.json`、配置文件、`art/`、`icons/`、`docs/`、`scripts/` 与 `tests/`。54 个源文件与测试数量不变，README 目录表与 `docs/habitica.md` 同步更新。
+- 工具链适配新布局：`scripts/lint.mjs` 改为递归扫描（跳过 `.git` / `node_modules` / `tests` / `scripts` / `coverage`），`ALLOWED_THEME` / `ALLOWED_FS` / `STRING_FILES` 由 basename 改为相对路径；`package.json` 覆盖率包含 `main.js` 与 `src/**/*.js`；`scripts/ci.sh` 语法检查覆盖 `src` 子目录；`tests/strings.test.mjs` 递归读取 `src/` 源码；全部源码、测试与脚本的相对导入批量更新。
+- 验证：`node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；269 项测试通过；覆盖率约 99.4 / 91.4 / 97.6；`bash scripts/ci.sh` 与 `herdr-app check` 通过。
+
 ## 2.4.12 — 2026-12-18
 
 ### Node 24 兼容修复

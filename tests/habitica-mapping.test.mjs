@@ -6,9 +6,9 @@ import { registerHooks } from "node:module";
 import { resolve as resolveHook } from "./loader.mjs";
 
 registerHooks({ resolve: resolveHook });
-const { dailyCreatePayload, dailyLocalSnapshot, dailyRemoteSnapshot, isoToLocalDay, localDayAt, localDayToIso, remoteChecklistSnapshot, remoteScheduleSupported, remoteTaskId, scheduleFromLocal, scheduleFromRemote, schedulePatch, schedulesEqual, todoCreatePayload, todoLocalSnapshot, todoRemoteSnapshot } = await import("../habitica-mapping.js");
-const { cleanRemoteId, normalizeTimezoneOffset } = await import("../sync-normalize.js");
-const { IGNORED_LIMIT, addIgnored, cleanDailySnapshot, cleanHabiticaLink, cleanIgnored, cleanLastError, cleanSyncState, cleanTodoSnapshot, clearTaskLink, defaultSyncState, mergeIgnored, rememberDeleted } = await import("../sync-state.js");
+const { dailyCreatePayload, dailyLocalSnapshot, dailyRemoteSnapshot, isoToLocalDay, localDayAt, localDayToIso, remoteChecklistSnapshot, remoteScheduleSupported, remoteTaskId, scheduleFromLocal, scheduleFromRemote, schedulePatch, schedulesEqual, todoCreatePayload, todoLocalSnapshot, todoRemoteSnapshot } = await import("../src/habitica/habitica-mapping.js");
+const { cleanRemoteId, normalizeTimezoneOffset } = await import("../src/habitica/sync-normalize.js");
+const { IGNORED_LIMIT, addIgnored, cleanDailySnapshot, cleanHabiticaLink, cleanIgnored, cleanLastError, cleanSyncState, cleanTodoSnapshot, clearTaskLink, defaultSyncState, mergeIgnored, rememberDeleted } = await import("../src/habitica/sync-state.js");
 
 const USER_ID = "b0413351-405f-416f-8787-947ec1c85199";
 

@@ -20,7 +20,7 @@ const {
   saveCredentials,
   clearCredentials,
   createCredentialsStore,
-} = await import("../habitica-credentials.js");
+} = await import("../src/habitica/habitica-credentials.js");
 
 const USER = "b0413351-405f-416f-8787-947ec1c85199";
 const TOKEN = "0f8a1c2d-3e4b-4a5c-8d6e-7f8091a2b3c4";

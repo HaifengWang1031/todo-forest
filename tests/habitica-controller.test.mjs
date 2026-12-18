@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeCx, resetMock } from "./helpers.mjs";
 
-const { createHabiticaController } = await import("../habitica-controller.js");
+const { createHabiticaController } = await import("../src/habitica/habitica-controller.js");
 
 const EMPTY_META = {
   lastSyncAt: 0,

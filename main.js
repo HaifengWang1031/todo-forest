@@ -1,7 +1,7 @@
 import { View } from "gpui-kit";
 import { props } from "herdr";
-import Toggle from "./toggle.js";
-import Panel from "./panel.js";
+import Toggle from "./src/app/toggle.js";
+import Panel from "./src/app/panel.js";
 
 export default class TodoForest extends View {
   init(initial, cx) {

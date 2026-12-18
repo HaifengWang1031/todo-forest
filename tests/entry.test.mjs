@@ -9,8 +9,8 @@ import { click, makeCx, resetMock, tempHome, waitFor } from "./helpers.mjs";
 import { createElement, declarationGuard } from "./mocks/element.mjs";
 
 const TodoForest = (await import("../main.js")).default;
-const Panel = (await import("../panel.js")).default;
-const Toggle = (await import("../toggle.js")).default;
+const Panel = (await import("../src/app/panel.js")).default;
+const Toggle = (await import("../src/app/toggle.js")).default;
 
 test("main: props role toggle selects Toggle and renders through it", async () => {
   const home = await tempHome("tf-entry-toggle-");

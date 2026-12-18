@@ -182,7 +182,7 @@ export async function bootPanel(
   }
   const prevFetch = globalThis.fetch;
   if (fetchImpl) globalThis.fetch = fetchImpl;
-  const Panel = (await import("../panel.js")).default;
+  const Panel = (await import("../src/app/panel.js")).default;
   const panel = new Panel();
   const cx = makeCx();
   panel.init(cx);

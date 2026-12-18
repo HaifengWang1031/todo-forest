@@ -20,7 +20,7 @@ const {
   createStore,
   statePath,
   backupDir,
-} = await import("../store.js");
+} = await import("../src/core/store.js");
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const todo = (text, extra = {}) => ({ id: "t_" + text, text, note: "", sub: [], done: false, createdAt: 1, doneAt: null, ...extra });

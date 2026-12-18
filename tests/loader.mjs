@@ -21,7 +21,7 @@ export function resolve(specifier, context, nextResolve) {
   // Every test loads the tab-bar toggle through one fixed ?copy=toggle URL:
   // Node then merges its coverage into a single module, and the toggle's
   // command queue stays distinct from the panel's. Canonicalising here keeps
-  // main.js's plain "./toggle.js" import on that same module.
+  // main.js's plain toggle.js import on that same module.
   if (resolved && typeof resolved.url === "string") {
     const plain = resolved.url.split("?")[0];
     if (plain.endsWith("/toggle.js") && resolved.url === plain) {

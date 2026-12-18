@@ -9,7 +9,7 @@ import * as fs from "fs/promises";
 import * as path from "path";
 import { bootPanel, click, dayKey, callVal, findById, flush, textOf, allStrings, waitFor } from "./helpers.mjs";
 import { makeServer, fetchFor, habiticaFailure } from "./fake-habitica.mjs";
-import { REQUEST_TIMEOUT_MS } from "../habitica-client.js";
+import { REQUEST_TIMEOUT_MS } from "../src/habitica/habitica-client.js";
 
 const USER = "user_12345678"; // masked as "user…5678"
 const TOKEN = "secret_token_abc";

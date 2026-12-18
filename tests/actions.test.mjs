@@ -6,13 +6,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
 import { flush, makeCx, resetMock, tempHome } from "./helpers.mjs";
-import { createStrings } from "../strings.js";
+import { createStrings } from "../src/strings/strings.js";
 
 const L = createStrings("zh");
-const todos = await import("../todos.js");
-const dailies = await import("../dailies.js");
-const dataTools = await import("../data-tools.js");
-const habiticaActions = await import("../habitica-actions.js");
+const todos = await import("../src/actions/todos.js");
+const dailies = await import("../src/actions/dailies.js");
+const dataTools = await import("../src/actions/data-tools.js");
+const habiticaActions = await import("../src/habitica/habitica-actions.js");
 const PATH = "user_12345678";
 const TOKEN = "secret_token_abc";
 
