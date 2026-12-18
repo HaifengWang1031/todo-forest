@@ -1,5 +1,20 @@
 # 更新记录
 
+## 2.4.7 — 2026-12-18
+
+### 复评收尾与加固
+
+- **无声明文件时方法名守卫继续生效**：新增 `tests/mocks/kit-methods.txt`（从本地 `gpui-kit.d.ts` / gpui-shell 0.7.1 解析出的 3606 个方法与属性名快照，约 36 KB）；`tests/mocks/element.mjs` 优先解析本地生成的声明文件，缺失时（新克隆、CI）回退到该快照，只有两者都不存在才跳过校验。新增断言确保守卫已加载且会拒绝 kit 未声明的方法。
+- **入口 `main.js` 纳入测试与覆盖率**：新增 `tests/entry.test.mjs` 4 项测试，覆盖 `props().role` 为 `toggle` / `panel` / 缺省时的视图选择、`initial` 与 `props` 的优先级、`render` / `close` 委托，以及无声明文件时的守卫。入口文件由覆盖率盲区变为 100% 覆盖；`tests/loader.mjs` 将测试中的 `toggle.js` 统一解析到固定的 `?copy=toggle` 模块 URL，使各套件覆盖汇总到同一 toggle 模块。
+- **CI 加固**：`.github/workflows/ci.yml` 增加顶层 `permissions: contents: read`、`concurrency`（按 ref 自动取消旧任务）、job `timeout-minutes: 10` 与 Node 24 / 26 矩阵。
+- **文档与口径**：更正 2.4.6 条目中 README 与 `docs/habitica.md` 的体积单位（此前把字符数写成 KB）；`tests/panel-core.test.mjs` 过期注释改为与 `bootPanel` 共用同一模块 URL；README 更新测试数、测试文件数、lint 统计、方法名快照与 CI 矩阵说明。
+
+### 测试与验证
+
+- `node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`node --test tests/` **269/269 通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`，共 32 个顶层测试模块）；`npm run coverage` 通过（约 99.4 / 91.3 / 97.5，`main.js` 100%，`toggle.js` 100%）；`bash scripts/ci.sh` 全部通过。
+- 不含 `gpui-kit.d.ts` 的干净副本上，守卫从 `tests/mocks/kit-methods.txt` 加载并通过 269 项测试，确认新克隆与 CI 的校验强度不降级。
+- 仍需用户实机确认：浅色外观、英文界面、归档展开、周期定时触发、重连换账号界面与真实 429 尚未有实机证据（不得伪造）；Git 提交作者邮箱是否改为 GitHub noreply 待用户提供地址。
+
 ## 2.4.6 — 2026-12-18
 
 ### 发布卫生与工程化
@@ -20,7 +35,7 @@
 
 ### 文档
 
-- README 由 111 行 / 17 KB 精简至 100 行 / 约 7.2 KB；Habitica 详细行为（连接与显示、触发时机、同步范围与冲突、凭据与运行时细节）拆到 `docs/habitica.md`；更新目录表、命令、覆盖率门槛、CI、许可证与生成文件说明。
+- README 由 111 行 / 17 KB 精简至 100 行 / 约 7.4 千字符（13.0 KB）；Habitica 详细行为（连接与显示、触发时机、同步范围与冲突、凭据与运行时细节）拆到 `docs/habitica.md`（33 行 / 约 3.3 千字符，7.0 KB）；更新目录表、命令、覆盖率门槛、CI、许可证与生成文件说明。
 
 ### 测试与验证
 

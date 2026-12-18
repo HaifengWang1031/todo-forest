@@ -40,10 +40,10 @@ herdr-app status   # errors 应为 []
 
 ## 开发
 
-零依赖，Node `>=24`（与 CI 的 Node 24 一致），使用内置 test runner 与覆盖率：
+零依赖，Node `>=24`（CI 在 Node 24 与 26 上验证），使用内置 test runner 与覆盖率：
 
 ```sh
-npm test          # 全部测试（265 项）
+npm test          # 全部测试（269 项）
 npm run lint      # 约定与运行时限制检查
 npm run coverage  # 覆盖率门槛：lines ≥ 95%、branches ≥ 88%、functions ≥ 90%
 npm run bench     # 重绘、派生行、保存耗时
@@ -51,7 +51,7 @@ npm run check     # lint + 测试
 npm run ci        # 语法 + lint + 测试 + 覆盖率 + herdr-app check（未安装则跳过）
 ```
 
-`.github/workflows/ci.yml` 在 Node 24 上运行 `npm run ci`。许可证为 [MIT](LICENSE)。
+`.github/workflows/ci.yml` 在 Node 24 与 26 上运行 `npm run ci`（最小 `contents: read` 权限、并发取消与 10 分钟超时）。许可证为 [MIT](LICENSE)。
 
 ### 约定
 
@@ -75,17 +75,17 @@ npm run ci        # 语法 + lint + 测试 + 覆盖率 + herdr-app check（未�
 | `habitica-controller.js` `habitica-credentials.js` `habitica-client.js` | 同步控制器（凭据加载/应用/清除、pass 状态机、断开/关闭迁移）；凭据独立文件；API v3 客户端（不抛错、不重试、不 sleep、超时由宿主定时器兜底、错误脱敏） |
 | `sync-state.js` `sync-normalize.js` `habitica-mapping.js` `habitica-decision.js` `habitica-merge.js` `habitica-merge-subs.js` `habitica-import.js` `habitica-sync.js` | 同步状态清洗/墓碑/撤销保留；中性规范化；映射与快照；三路合并决策；任务合并与五阶段子项合并；配对/导入/创建；一次同步的预算、限流窗口、错误定位与时区计算 |
 | `art/` `icons/` `docs/` `tests/` `scripts/` | 单色 SVG 素材；中文实机截图与 [Habitica 详细文档](docs/habitica.md)；测试与 mock；lint、基准、CI |
-| `.github/workflows/ci.yml` `LICENSE` | GitHub Actions（Node 24 运行 `npm run ci`）；MIT 许可证 |
+| `.github/workflows/ci.yml` `LICENSE` | GitHub Actions（Node 24 / 26 运行 `npm run ci`）；MIT 许可证 |
 
 ### 测试与基准
 
-`tests/helpers.mjs` 提供 mock 的 herdr 宿主与 gpui 上下文，`bootPanel` 在临时 home 中加载 panel 并预置状态或凭据（可替换 `globalThis.fetch`）；`tests/fake-habitica.mjs` 是共享内存 Habitica（任务、checklist、限流与错误注入）与把真实客户端请求接到它的假 fetch。mock 构件在本地存在 `gpui-kit.d.ts` 时按声明校验方法名，`tooltip()` 只接受字符串；该文件由 gpui-shell 自动生成并写入 `.gitignore`，新克隆没有它时跳过声明校验，其余事件、树结构与行为测试照常运行。
+`tests/helpers.mjs` 提供 mock 的 herdr 宿主与 gpui 上下文，`bootPanel` 在临时 home 中加载 panel 并预置状态或凭据（可替换 `globalThis.fetch`）；`tests/fake-habitica.mjs` 是共享内存 Habitica（任务、checklist、限流与错误注入）与把真实客户端请求接到它的假 fetch。mock 构件按声明校验元素方法名：本地存在 `gpui-kit.d.ts`（由 gpui-shell 生成并写入 `.gitignore`）时解析它，否则回退到冻结的 `tests/mocks/kit-methods.txt` 方法名快照，因此新克隆与 CI 仍会拦住 kit 未声明的方法调用；两者都不存在时才跳过校验。`tooltip()` 只接受字符串，其余事件、树结构与行为测试照常运行。
 
-`tests/` 顶层共 31 个 `.mjs`：27 个 `*.test.mjs`（合计 265 项）与 4 个辅助模块（`helpers`/`fake-habitica`/`loader`/`fixtures`），`tests/mocks/` 另有 4 个 mock 模块；lint 输出分别显示 `27 test files, 4 test helpers`。当前覆盖率实测约 lines 99.4%、branches 91.3%、functions 97.5%（多次运行略有波动，门槛 95/88/90）。
+`tests/` 顶层共 32 个 `.mjs`：28 个 `*.test.mjs`（合计 269 项）与 4 个辅助模块（`helpers`/`fake-habitica`/`loader`/`fixtures`），`tests/mocks/` 另有 4 个 mock 模块与方法名快照 `kit-methods.txt`；lint 输出分别显示 `28 test files, 4 test helpers`。当前覆盖率实测约 lines 99.4%、branches 91.3%、functions 97.5%（多次运行略有波动，门槛 95/88/90）。
 
 `node scripts/bench.mjs --json` 输出机器可读结果：每项默认 3 次采样（`--samples=N` 指定 1–7 次），包含中位数 `ms` 与 `min`/`max`，首次绘制为单次并标明包含 JIT 预热，顶层含 `samples`。在 mock 宿主里，300 条待办、40 个每日任务、720 条会话时，一次重绘稳定后量级约 2–4 ms（首次含 JIT 约 7–11 ms），缓存后的每日行计算约 0.05–0.10 ms（重算约 0.55–0.70 ms，约快 8–11 倍），保存 415 KB 状态约 1–4 ms；这些数字随机器负载波动，精确值以当次 `--json` 输出的 median/min/max 为准，且为 mock 元素树数字，不含真实 GPUI 布局与绘制。
 
-**验证状态**：全仓 **265 项测试通过**（27 个 `*.test.mjs` + 4 个辅助 `.mjs`）；`node scripts/lint.mjs` 报告 `54 sources, 27 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`npm run coverage` 通过（实测约 99.4/91.3/97.5）；`bash scripts/ci.sh` 与 `herdr-app check` 通过；`herdr-app status` 的 `errors` 为空。真实运行时已验证凭据保存（`habitica.json` 0600、数据目录 0700）、连接与手动同步成功（5 条每日任务关联、时区 `-480`）；实机检查了周期步进、开关、分段选择与文字链接的按压反馈。浅色外观、英文界面、归档展开、周期定时触发与重连换账号界面目前由 mock/单测覆盖，尚未实机确认；真实 429 限流未触发过。
+**验证状态**：全仓 **269 项测试通过**（28 个 `*.test.mjs` + 4 个辅助 `.mjs`）；`node scripts/lint.mjs` 报告 `54 sources, 28 test files, 4 test helpers, 4 scripts, 8 artwork files — nothing to report`；`npm run coverage` 通过（实测约 99.4/91.3/97.5）；`bash scripts/ci.sh` 与 `herdr-app check` 通过；`herdr-app status` 的 `errors` 为空。真实运行时已验证凭据保存（`habitica.json` 0600、数据目录 0700）、连接与手动同步成功（5 条每日任务关联、时区 `-480`）；实机检查了周期步进、开关、分段选择与文字链接的按压反馈。浅色外观、英文界面、归档展开、周期定时触发与重连换账号界面目前由 mock/单测覆盖，尚未实机确认；真实 429 限流未触发过。
 
 更早版本与修复记录见 [CHANGELOG.md](CHANGELOG.md)。
 

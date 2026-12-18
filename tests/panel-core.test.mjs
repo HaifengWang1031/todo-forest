@@ -1,7 +1,8 @@
 // Direct tests for the panel's own wiring methods: state lookups, language
 // publication, shared-state completion requests, persistence/undo hooks,
-// Habitica delegates and close error containment. These use one base copy of
-// panel.js rather than the per-test ?copy= imports in the end-to-end suites.
+// Habitica delegates and close error containment. These import the same base
+// module URL of panel.js as bootPanel, so all suites share one module for
+// coverage merging.
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
