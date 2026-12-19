@@ -7,7 +7,7 @@
 import { MAX_SUB_ITEMS, NOTE_LIMIT, cleanRemoteId, cleanText } from "../focus/text.js";
 import { normalizeRepeat } from "../focus/recurrence.js";
 import { isDayKey } from "../focus/stats.js";
-import { normalizeTimezoneOffset } from "./sync-normalize.js";
+import { normalizeDayStart, normalizeTimezoneOffset } from "./sync-normalize.js";
 
 // Habitica's repeat keys, Monday-first like the mod's weekday arrays.
 export const WEEKDAY_KEYS = ["m", "t", "w", "th", "f", "s", "su"];
@@ -24,13 +24,18 @@ export function localDayToIso(day, timezoneOffset = 0) {
   return new Date(Date.UTC(y, m - 1, d) + offset * 60000).toISOString();
 }
 
-// The calendar day in the user's Habitica timezone at an instant: their
-// timezoneOffset is (UTC - local), so local time is now - offset.
-export function localDayAt(now, timezoneOffset = 0) {
+// The logical day in the user's Habitica timezone at an instant: their
+// timezoneOffset is (UTC - local), so local time is now - offset. Before the
+// custom day-start hour the logical day is still the previous calendar day.
+export function localDayAt(now, timezoneOffset = 0, dayStart = 0) {
   const offset = normalizeTimezoneOffset(timezoneOffset) ?? 0;
   const ms = Number(now);
   if (!Number.isFinite(ms)) return null;
   const d = new Date(ms - offset * 60000);
+  const start = normalizeDayStart(dayStart);
+  if (start > 0 && d.getUTCHours() < start) {
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
   const p = (n) => String(n).padStart(2, "0");
   return d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate());
 }

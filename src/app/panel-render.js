@@ -14,6 +14,7 @@ import { renderDailies } from "../tasks/daily-view.js";
 import { renderArchive, renderStatsLine, renderTodayForest, renderWeek } from "../focus/forest-view.js";
 import { renderSettings } from "../ui/views/settings-view.js";
 import { renderBanners } from "../ui/views/banner-view.js";
+import { renderRyaCard } from "../habitica/habitica-view.js";
 import { handleKeyDown } from "./keyboard.js";
 
 export function renderPanel(app, cx) {
@@ -22,6 +23,8 @@ export function renderPanel(app, cx) {
   const v = { app, S, L: app.strings(), cx, now, today: dayOf(now) };
   const active = app.state.active;
   const body = [...renderBanners(v)];
+  const ryaCard = renderRyaCard(v);
+  if (ryaCard) body.push(ryaCard);
   if (app.ui.settings.showSettings) body.push(renderSettings(v));
   if (active?.kind === "focus") body.push(renderFocus(v, active));
   else if (active?.kind === "break") body.push(renderBreak(v, active));

@@ -126,3 +126,43 @@ export function syncHabiticaNow(app, cx) {
   if (blockedUntil > Date.now()) return;
   ctl.start(cx);
 }
+
+export function toggleRyaCandidate(app, id, cx) {
+  if (app.loading || typeof id !== "string" || !id) return;
+  const rya = app.state?.habitica?.rya;
+  if (!rya?.needed || !Array.isArray(rya.candidates) || !rya.candidates.some((c) => c?.id === id)) return;
+  const ui = app.ui?.habitica;
+  if (!ui) return;
+  const checked = { ...(ui.ryaChecked ?? {}) };
+  if (checked[id]) delete checked[id];
+  else checked[id] = true;
+  ui.ryaChecked = checked;
+  cx?.notify?.();
+}
+
+// Confirm yesterday's dailies and ask the controller for one RYA pass. The
+// checked ids come from the currently listed candidates, so stale selections
+// never leave the panel; an empty selection starts the new day without scoring.
+export function confirmRya(app, cx) {
+  const ctl = app.habiticaController;
+  const ui = app.ui?.habitica ?? {};
+  if (app.loading || ctl.sync?.running || ctl.sync?.disconnecting) return null;
+  if (ctl.habitica?.status !== "ready" || !ctl.habitica.client) return null;
+  const rya = app.state?.habitica?.rya;
+  if (!rya?.needed) return null;
+  const blockedUntil = Number(app.state?.habitica?.blockedUntil) || 0;
+  if (blockedUntil > Date.now()) return null;
+  const candidates = Array.isArray(rya.candidates) ? rya.candidates : [];
+  const checked = candidates.map((c) => c.id).filter((id) => ui.ryaChecked?.[id] === true);
+  return ctl.start(cx, undefined, "rya", { ryaConfirm: { checked } });
+}
+
+const HABITICA_WEB_URL = "https://habitica.com/";
+
+export function openHabiticaWeb(cx) {
+  try {
+    cx?.open_url?.(HABITICA_WEB_URL);
+  } catch (e) {
+    // The host refused to open the URL; there is no local fallback.
+  }
+}

@@ -39,7 +39,7 @@ const FAMILIES = {
   "ed.everyPost.": 4,
   "set.mode.": 6,
   "set.lang.": 2,
-  "habitica.err.": 10,
+  "habitica.err.": 11,
   "habitica.form.": 3,
 };
 

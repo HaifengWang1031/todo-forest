@@ -8,6 +8,7 @@ import { h_flex, v_flex, Input } from "gpui-base";
 import { MAX_SUB_ITEMS } from "../focus/text.js";
 import * as todos from "./todos.js";
 import * as dailies from "./dailies.js";
+import { ryaBlocksDaily } from "../habitica/habitica-rya.js";
 import { GLYPH, SIZE, checkBox, iconButton, inputRow, press } from "../ui/ui.js";
 import { itemKey } from "../core/item-key.js";
 import * as inputs from "./inputs.js";
@@ -75,7 +76,10 @@ export function itemDetails(v, kind, item, row) {
   const note = app.inputs.get("note:" + key);
   const subInput = app.inputs.get("sub:" + key);
   const doneIds = kind === "daily" ? row?.subDone ?? [] : [];
-  const locked = kind === "daily" && !!row && !row.due;
+  const locked =
+    kind === "daily" &&
+    !!row &&
+    (!row.due || ryaBlocksDaily(app.state, item, app.habiticaController?.habitica?.status === "ready"));
   const children = [];
   if (note) children.push(inputRow(S, note, { id: prefix + "note-" + item.id, height: 30 }));
   for (const s of sub) {

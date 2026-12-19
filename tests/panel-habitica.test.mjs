@@ -712,10 +712,10 @@ test("habitica: a stalled request times out, clears Syncing and lets Disconnect 
   await waitSync(panel, since);
   assert.equal(panel.habiticaController.sync.running, false);
   assert.equal(fetches, 1);
-  assert.equal(panel.state.habitica.lastError.kind, "network");
+  assert.equal(panel.state.habitica.lastError.kind, "timeout");
   assert.match(panel.state.habitica.lastError.message, /timed out/);
   const text = textOf(panel.render(cx));
-  assert.match(text, /连接 Habitica 失败/);
+  assert.match(text, /连接 Habitica 超时/);
   assert.match(text, /timed out/);
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);
@@ -878,14 +878,14 @@ test("habitica: a pass stopped by the request budget shows the partial note for 
   assert.equal(summary.requests, 24);
   assert.equal(summary.done, false);
   assert.equal(summary.error, null);
-  assert.equal(summary.updated, 21, "three list fetches leave 21 updates in the budget");
+  assert.equal(summary.updated, 20, "the profile and three list fetches leave 20 updates in the budget");
   assert.ok(panel.state.todos.some((t) => t.habitica.snapshot.text.startsWith("新标题")));
   assert.ok(panel.state.todos.some((t) => t.habitica.snapshot.text.startsWith("旧标题")));
   assert.match(textOf(panel.render(cx)), /已达本次同步的请求上限/);
   const second = await syncNow(panel, cx);
   assert.equal(second.done, true);
   assert.equal(second.error, null);
-  assert.equal(second.updated, 6);
+  assert.equal(second.updated, 7);
   assert.ok(panel.state.todos.every((t) => t.habitica.snapshot.text.startsWith("新标题")));
   assert.doesNotMatch(textOf(panel.render(cx)), /已达本次同步的请求上限/);
   await cleanup();
@@ -915,7 +915,7 @@ test("habitica: a response whose body hangs also times out and lets Disconnect f
   assert.equal(timer.cancelled, true, "the timeout task is cancelled once settled");
   assert.equal(panel.habiticaController.sync.running, false);
   assert.equal(fetches, 1);
-  assert.equal(panel.state.habitica.lastError.kind, "network");
+  assert.equal(panel.state.habitica.lastError.kind, "timeout");
   assert.match(panel.state.habitica.lastError.message, /timed out/);
   click(panel.render(cx), "tf-habitica-disconnect", cx);
   click(panel.render(cx), "tf-habitica-disconnect-yes", cx);

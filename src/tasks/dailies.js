@@ -10,6 +10,7 @@ import {
 } from "../focus/recurrence.js";
 import { isDayKey, shiftDay } from "../focus/stats.js";
 import { dailyVisible } from "../focus/derive.js";
+import { ryaBlocksDaily } from "../habitica/habitica-rya.js";
 import { rememberDeleted } from "../habitica/sync-state.js";
 import { forgetItem } from "../actions/ui-actions.js";
 
@@ -42,7 +43,7 @@ export function addDaily(app, cx) {
 
 export function toggleDaily(app, id, cx) {
   const d = app.dailyById(id);
-  if (!d) return;
+  if (!d || ryaBlocksDaily(app.state, d, app.habiticaController?.habitica?.status === "ready")) return;
   const now = Date.now();
   // Only a daily that is due today can be checked off.
   if (!dailyDueOnDay(d, dayOf(now))) return;
@@ -164,7 +165,7 @@ export function addDailySub(app, id, text, cx) {
 // day the daily is due.
 export function toggleDailySub(app, id, subId, cx) {
   const d = app.dailyById(id);
-  if (!d) return;
+  if (!d || ryaBlocksDaily(app.state, d, app.habiticaController?.habitica?.status === "ready")) return;
   const now = Date.now();
   if (!dailyDueOnDay(d, dayOf(now))) return;
   Object.assign(d, nextDailySub(d, subId, now));

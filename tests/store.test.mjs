@@ -124,6 +124,7 @@ test("v3 keeps valid Habitica links and sanitises sync bookkeeping", () => {
     blockedUntil: 900,
     timezoneOffset: -480,
     ignored: ["task_gone", "task_gone2"],
+    rya: null,
   });
 });
 

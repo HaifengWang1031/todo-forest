@@ -5,7 +5,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bootPanel, click, findById, flush, textOf, waitFor } from "./helpers.mjs";
 import { makeServer, fetchFor } from "./fake-habitica.mjs";
-import { AUTO_CHECK_MS, AUTO_COOLDOWN_MS, AUTO_DEBOUNCE_MS, AUTO_PERIOD_MS } from "../src/habitica/auto-sync.js";
+import {
+  AUTO_CHECK_MS,
+  AUTO_COOLDOWN_MS,
+  AUTO_DEBOUNCE_MS,
+  AUTO_PERIOD_MS,
+  AUTO_RETRY_DELAYS_MS,
+} from "../src/habitica/auto-sync.js";
 import { UNDO_TTL_MS } from "../src/core/undo.js";
 
 const USER = "user_12345678";
@@ -385,5 +391,63 @@ test("auto sync: a refused spawn backs off by the cooldown instead of retrying e
   }
   assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 0);
   assert.ok(server.calls.length > 0);
+  await cleanup();
+});
+
+test("auto sync: a transient read failure retries automatically and clears the error", async () => {
+  const server = makeServer({ tzOffset: -480 });
+  const base = fetchFor(server);
+  let failOnce = 1;
+  let attempts = 0;
+  const fetchImpl = (url, init) => {
+    attempts += 1;
+    if (failOnce > 0) {
+      failOnce -= 1;
+      return Promise.reject(new Error("connect failed"));
+    }
+    return base(url, init);
+  };
+  const { panel, cx, cleanup } = await bootPanel("auto-retry", {
+    state: recentState(),
+    credentials: { userId: USER, apiToken: TOKEN },
+    fetchImpl,
+  });
+  await flush();
+  panel.input.set_value("网络抖动待办");
+  panel.input.handlers.submit[0]({}, cx);
+  await panel.store.whenSaved();
+  assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 1);
+
+  let since = panel.habiticaController.sync.finished;
+  fireActive(cx, AUTO_DEBOUNCE_MS);
+  let summary = await waitPass(panel, since);
+  assert.equal(summary.ok, false);
+  assert.equal(summary.error.kind, "network");
+  assert.equal(summary.mutated, false, "the failure happened before any write");
+  assert.equal(panel.state.habitica.lastError.kind, "network");
+  assert.equal(attempts, 1, "the failed pass stopped at its first request");
+  assert.equal(server.calls.length, 0);
+  const retry = activeTimers(cx, AUTO_RETRY_DELAYS_MS[0]).at(-1);
+  assert.ok(retry, "the transient read failure queued the first backoff");
+  assert.equal(activeTimers(cx, AUTO_DEBOUNCE_MS).length, 0);
+
+  const realNow = Date.now;
+  Date.now = () => realNow() + AUTO_RETRY_DELAYS_MS[0] + 1000;
+  since = panel.habiticaController.sync.finished;
+  try {
+    fireTimer(cx, retry);
+    summary = await waitPass(panel, since);
+  } finally {
+    Date.now = realNow;
+  }
+  assert.equal(summary.ok, true);
+  assert.equal(summary.mutated, true);
+  assert.ok(attempts > 1);
+  assert.equal(panel.state.habitica.lastError, null);
+  assert.equal(panel.state.todos.length, 1);
+  assert.ok(panel.state.todos[0].habitica?.id, "the retried pass created and linked the local todo");
+  assert.equal(server.tasks.size, 1);
+  assert.equal(activeTimers(cx, AUTO_RETRY_DELAYS_MS[0]).length, 0);
+  assert.equal(activeTimers(cx, AUTO_RETRY_DELAYS_MS[1]).length, 0);
   await cleanup();
 });

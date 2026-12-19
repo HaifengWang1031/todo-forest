@@ -108,6 +108,33 @@ test("each task and checklist method uses its path, verb and payload", async () 
   assert.equal(calls[11].init.body, undefined);
 });
 
+test("bulk-score and cron use the v4 base, verbs and payloads", async () => {
+  const { client, calls } = clientWith(() => response({ data: { tasks: [] } }));
+  const items = [{ id: "d1", direction: "up" }, { id: "d2", direction: "up" }];
+  await client.bulkScore(items);
+  await client.cron();
+  await client.bulkScore({ id: "d3", direction: "up" });
+  const v4 = HABITICA_API_BASE.replace(/\/v3$/, "/v4");
+  assert.equal(calls[0].url, v4 + "/tasks/bulk-score");
+  assert.equal(calls[0].init.method, "POST");
+  assert.deepEqual(JSON.parse(calls[0].init.body), items);
+  assert.equal(calls[0].init.headers["Content-Type"], "application/json");
+  assert.equal(calls[1].url, v4 + "/cron");
+  assert.equal(calls[1].init.method, "POST");
+  assert.equal(calls[1].init.body, undefined);
+  assert.equal("Content-Type" in calls[1].init.headers, false);
+  assert.equal(calls[2].url, v4 + "/tasks/bulk-score");
+  assert.deepEqual(JSON.parse(calls[2].init.body), [{ id: "d3", direction: "up" }]);
+  assert.equal(calls.every((c) => c.init.headers["x-api-key"] === TOKEN), true);
+
+  const custom = clientWith(() => response({ data: {} }), { baseUrl: "https://example.test/api/v3///" });
+  await custom.client.cron();
+  assert.equal(custom.calls[0].url, "https://example.test/api/v4/cron");
+  const other = clientWith(() => response({ data: {} }), { baseUrl: "https://example.test/custom/" });
+  await other.client.bulkScore([]);
+  assert.equal(other.calls[0].url, "https://example.test/custom/tasks/bulk-score");
+});
+
 test("an invalid score direction is rejected without a request", async () => {
   const { client, calls } = clientWith(response({ data: {} }));
   const r = await client.scoreTask("t1", "sideways");
@@ -266,7 +293,7 @@ test("a stalled request fails as a network timeout and cancels its timer", async
   scheduled.fn();
   const r = await pending;
   assert.equal(r.ok, false);
-  assert.equal(r.error.kind, "network");
+  assert.equal(r.error.kind, "timeout");
   assert.equal(r.error.status, 0);
   assert.match(r.error.message, /timed out/);
   assert.equal(calls.length, 1);
@@ -318,7 +345,7 @@ test("a response whose body never resolves also times out", async () => {
   scheduled.fn();
   const r = await pending;
   assert.equal(r.ok, false);
-  assert.equal(r.error.kind, "network");
+  assert.equal(r.error.kind, "timeout");
   assert.match(r.error.message, /timed out/);
   assert.equal(calls.length, 1);
   assert.equal(cancelled, 1);

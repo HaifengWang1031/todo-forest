@@ -7,6 +7,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { REPEAT_FREQS, normalizeRepeat } from "../focus/recurrence.js";
 import { dailyVisible } from "../focus/derive.js";
 import { scheduleSummary, scheduleText } from "../strings/strings.js";
+import { ryaBlocksDaily } from "../habitica/habitica-rya.js";
 import * as dailies from "./dailies.js";
 import * as inputs from "./inputs.js";
 import { toggleEditor } from "../actions/ui-actions.js";
@@ -212,6 +213,7 @@ function dailyRow(v, row) {
   const editing = app.ui.editor?.kind === "daily" && app.ui.editor.id === d.id;
   const renaming = app.ui.renaming?.kind === "daily" && app.ui.renaming.id === d.id;
   const expanded = !!app.ui.expanded[itemKey("daily", d.id)];
+  const locked = ryaBlocksDaily(app.state, d, app.habiticaController?.habitica?.status === "ready");
   const sub = d.sub ?? [];
   const line = h_flex()
     .id("tf-daily-" + d.id)
@@ -227,7 +229,7 @@ function dailyRow(v, row) {
       checkBox(S, {
         id: "tf-dcheck-" + d.id,
         checked: row.done,
-        disabled: !row.due,
+        disabled: !row.due || locked,
         label: d.text,
         onToggle: (c) => dailies.toggleDaily(app, d.id, c),
       }),
@@ -241,6 +243,7 @@ function dailyRow(v, row) {
   if (row.paused) line.child(badge(S, L.t("daily.paused")));
   else if (!row.due) line.child(badge(S, L.t("daily.notDue"), L.t("daily.tipNotDue")));
   else if (row.streak > 0) line.child(badge(S, L.t("daily.streak", row.streak), L.t("daily.tipStreak")));
+  if (locked) line.child(badge(S, L.t("habitica.ryaPendingBadge"), L.t("habitica.ryaPendingTip")));
   if (!renaming && d.habiticaDetached === true) line.child(badge(S, L.t("habitica.localOnly")));
   line.child(
     chip(S, {
@@ -279,10 +282,23 @@ export function renderDailies(v) {
   const st = app.state;
   const rows = app.dailyRows(v.today);
   const visible = rows.filter((r) => dailyVisible(r, st.settings.hideNotDue));
-  const due = rows.filter((r) => r.due);
+  const ryaReady = app.habiticaController?.habitica?.status === "ready";
+  const pending = rows.filter((r) => ryaBlocksDaily(st, r.daily, ryaReady));
+  const pendingIds = new Set(pending.map((r) => r.daily.id));
+  const counted = rows.filter((r) => !pendingIds.has(r.daily.id));
+  const due = counted.filter((r) => r.due);
   const doneCount = due.filter((r) => r.done).length;
+  const right =
+    st.dailies.length > 0
+      ? [
+          L.t("daily.today", doneCount, due.length),
+          pending.length > 0 ? L.t("habitica.ryaCount", pending.length) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
   const el = card(S)
-    .child(sectionHead(S, L.t("daily.title"), st.dailies.length > 0 ? L.t("daily.today", doneCount, due.length) : null))
+    .child(sectionHead(S, L.t("daily.title"), right))
     .child(inputRow(S, app.dailyInput, { id: "tf-daily-input" }));
   if (st.dailies.length === 0) el.child(div().text_size(11).text_color(S.dim).px(4).child(L.t("daily.empty")));
   el.children(visible.map((r) => dailyRow(v, r)));

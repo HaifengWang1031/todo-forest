@@ -13,3 +13,13 @@ export function normalizeTimezoneOffset(raw) {
   const minutes = Math.round(n);
   return Math.abs(minutes) <= 840 ? minutes : null;
 }
+
+// Habitica's preferences.dayStart is the hour (0-24) at which the user's day
+// rolls over. Missing or out-of-range values mean midnight, like Habitica's
+// own sanitizer (fractional hours are kept).
+export function normalizeDayStart(raw) {
+  if (raw === null || raw === undefined || raw === "" || typeof raw === "boolean") return 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 24) return 0;
+  return n;
+}

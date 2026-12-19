@@ -6,6 +6,9 @@
 // without a host. Refused starts and spawn failures back off by the same
 // cooldown instead of retrying every debounce, and a change made while
 // credentials are not ready is queued again when resume() sees them ready.
+// A transient read-phase failure (network, timeout, server) is retried with
+// bounded backoff; write-phase failures stay manual so a lost create/score
+// response is never replayed blindly.
 
 import { PERIOD_HOURS_DEFAULT, periodMsForHours } from "./sync-period.js";
 
@@ -13,6 +16,8 @@ export const AUTO_DEBOUNCE_MS = 2000;
 export const AUTO_COOLDOWN_MS = 30000;
 export const AUTO_PERIOD_MS = periodMsForHours(PERIOD_HOURS_DEFAULT);
 export const AUTO_CHECK_MS = 60 * 60 * 1000;
+export const AUTO_RETRY_DELAYS_MS = [60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000];
+const RETRYABLE_ERROR_KINDS = new Set(["network", "timeout", "server"]);
 
 const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -81,6 +86,7 @@ export function createAutoSync({
   let checkTimer = null;
   let lastAutoAt = 0;
   let lastPeriodicTryAt = 0;
+  let retryCount = 0;
 
   const cancel = (handle) => {
     if (handle && typeof handle.cancel === "function") {
@@ -134,6 +140,23 @@ export function createAutoSync({
     const left = lastAutoAt ? AUTO_COOLDOWN_MS - (t - lastAutoAt) : 0;
     return Math.max(AUTO_DEBOUNCE_MS, left);
   };
+  const retryable = (summary) =>
+    !!summary &&
+    summary.ok === false &&
+    summary.cancelled !== true &&
+    summary.blocked !== true &&
+    summary.mutated !== true &&
+    RETRYABLE_ERROR_KINDS.has(summary.error?.kind);
+  const cancelRetry = () => {
+    if (timer && timerReason === "retry") clearTimer();
+    retryCount = 0;
+  };
+  const scheduleRetry = () => {
+    if (retryCount >= AUTO_RETRY_DELAYS_MS.length) return false;
+    if (!schedule(AUTO_RETRY_DELAYS_MS[retryCount], "retry")) return false;
+    retryCount += 1;
+    return true;
+  };
   const run = (cx, reason) => {
     if (!ready()) return false;
     const sync = syncState();
@@ -168,7 +191,8 @@ export function createAutoSync({
       // spawn cannot spin every debounce interval.
       lastAutoAt = t;
       if (reason === "periodic") lastPeriodicTryAt = t;
-      if (pending && !timer) schedule(AUTO_COOLDOWN_MS, "auto");
+      if (reason === "retry") scheduleRetry();
+      else if (pending && !timer) schedule(AUTO_COOLDOWN_MS, "auto");
       return false;
     }
     pending = false;
@@ -224,6 +248,7 @@ export function createAutoSync({
   };
   const startAll = (cx) => {
     closed = false;
+    retryCount = 0;
     baseline = syncFingerprint(getState ? getState() : null);
     scheduleCheck();
     periodicCheck(cx);
@@ -240,6 +265,10 @@ export function createAutoSync({
     const sync = syncState();
     if (sync.disconnecting) return false;
     baseline = fp;
+    if (timer && timerReason === "retry") {
+      clearTimer();
+      retryCount = 0;
+    }
     pending = true;
     if (!timer) schedule(pendingDelay(now()), "auto");
     return true;
@@ -251,6 +280,7 @@ export function createAutoSync({
     if (closed || !ready()) return false;
     const sync = syncState();
     if (sync.disconnecting) return false;
+    cancelRetry();
     const fp = syncFingerprint(getState ? getState() : null);
     if (baseline === null) {
       baseline = fp;
@@ -265,9 +295,10 @@ export function createAutoSync({
     if (!timer) schedule(pendingDelay(now()), "auto");
     return true;
   };
-  const onPassStarted = () => {
+  const onPassStarted = (reason) => {
     pending = false;
     clearTimer();
+    if (reason !== "retry") retryCount = 0;
   };
   const onPassFinished = (summary) => {
     if (closed) return;
@@ -282,6 +313,7 @@ export function createAutoSync({
     }
     if (!ready()) return;
     baseline = syncFingerprint(getState ? getState() : null);
+    if (summary?.ok === true) retryCount = 0;
     if (pending) {
       if (!timer) schedule(pendingDelay(now()), "auto");
       return;
@@ -295,11 +327,18 @@ export function createAutoSync({
     ) {
       pending = true;
       schedule(AUTO_COOLDOWN_MS, "auto");
+      return;
     }
+    if (retryable(summary)) {
+      if (!scheduleRetry()) retryCount = 0;
+      return;
+    }
+    retryCount = 0;
   };
   const close = () => {
     closed = true;
     pending = false;
+    retryCount = 0;
     clearTimer();
     clearCheck();
   };
@@ -311,6 +350,7 @@ export function createAutoSync({
     periodicCheck,
     refresh,
     resume,
+    cancelRetry,
     close,
   };
 }

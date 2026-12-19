@@ -51,6 +51,8 @@ export function createHabiticaController(app) {
       h.blockedUntil = fresh.blockedUntil;
       h.timezoneOffset = fresh.timezoneOffset;
       h.ignored = fresh.ignored;
+      h.rya = fresh.rya;
+      if (app.ui?.habitica) app.ui.habitica.ryaChecked = {};
       ctl.sync.lastSummary = null;
     },
 
@@ -80,6 +82,7 @@ export function createHabiticaController(app) {
       ctl.habitica = { status: "missing", client: null, maskedId: "", loadError: null };
       ctl.sync.disconnecting = false;
       ctl.sync.lastSummary = null;
+      app.autoSync?.cancelRetry?.();
       resetHabiticaForm(app);
       ctl.resetAccountMeta();
       app.save();
@@ -116,7 +119,7 @@ export function createHabiticaController(app) {
     // edits debounced with at least 30 s between automatic starts, and a
     // periodic check). The request budget, rate-limit headers and the 429
     // window bound what one pass can send.
-    start(cx, run = syncHabitica, reason = "manual") {
+    start(cx, run = syncHabitica, reason = "manual", passOptions = null) {
       if (app.loading || ctl.sync.closed || ctl.sync.running || ctl.sync.disconnecting) return null;
       if (ctl.habitica?.status !== "ready" || !ctl.habitica.client) return null;
       const c = cx ?? app.cx;
@@ -136,6 +139,7 @@ export function createHabiticaController(app) {
         ctl.sync.promise = null;
         ctl.sync.lastSummary = summary;
         ctl.sync.finished += 1;
+        if (app.state?.habitica?.rya == null && app.ui?.habitica) app.ui.habitica.ryaChecked = {};
         app.autoSync?.onPassFinished(summary, reason);
         settleDone(summary);
       };
@@ -147,12 +151,17 @@ export function createHabiticaController(app) {
           ctl.sync.taskCx = taskCx;
           let summary;
           try {
+            const extra =
+              passOptions && typeof passOptions === "object" && passOptions.ryaConfirm
+                ? { ryaConfirm: passOptions.ryaConfirm }
+                : {};
             summary = await run({
               state: app.state,
               client,
               now: Date.now(),
               budget: MANUAL_BUDGET,
               shouldStop: () => ctl.sync.disconnecting || ctl.sync.closed,
+              ...extra,
             });
           } catch (e) {
             const at = Date.now();
@@ -170,6 +179,7 @@ export function createHabiticaController(app) {
               linked: 0,
               imported: 0,
               unlinked: 0,
+              mutated: true,
             };
             if (app.state?.habitica) {
               app.state.habitica.lastError = summary.error;
@@ -195,7 +205,7 @@ export function createHabiticaController(app) {
         finish(null);
         return null;
       }
-      app.autoSync?.onPassStarted();
+      app.autoSync?.onPassStarted(reason);
       return done;
     },
   };

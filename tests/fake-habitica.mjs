@@ -34,6 +34,10 @@ export function makeServer(opts = {}) {
   const server = {
     tasks,
     calls,
+    user: {
+      preferences: { timezoneOffset: opts.tzOffset ?? 0, dayStart: opts.dayStart ?? 0 },
+      needsCron: opts.needsCron === true,
+    },
     setIntercept(fn) {
       intercept = fn;
     },
@@ -75,7 +79,7 @@ export function makeServer(opts = {}) {
   };
   server.client = {
     getUser() {
-      return run("getUser", [], () => ok({ preferences: { timezoneOffset: opts.tzOffset ?? 0 } }));
+      return run("getUser", [], () => ok(server.user));
     },
     getTasks(type) {
       return run("getTasks", [type], () => ok(listFor(type)));
@@ -177,6 +181,34 @@ export function makeServer(opts = {}) {
         return ok(view(hit.task));
       });
     },
+    bulkScore(items) {
+      return run("bulkScore", [items], () => {
+        const list = Array.isArray(items) ? items : [items];
+        const out = [];
+        for (const item of list) {
+          const hit = requireTask(item?.id);
+          if (hit.error) return hit.error;
+          const t = hit.task;
+          if (t.type === "todo" || t.type === "daily") {
+            if (t.completed && item.direction === "up") return failWith("auth", 401, "sessionOutdated");
+            if (!t.completed && item.direction === "down") return failWith("auth", 401, "sessionOutdated");
+          }
+          t.completed = item.direction === "up";
+          if (t.type === "todo") t.dateCompleted = t.completed ? "2026-12-18T09:00:00.000Z" : null;
+          out.push(view(t));
+        }
+        return ok({ tasks: out });
+      });
+    },
+    cron() {
+      return run("cron", [], () => {
+        for (const t of tasks.values()) {
+          if (t.type === "daily") t.completed = false;
+        }
+        server.user.needsCron = false;
+        return ok({});
+      });
+    },
   };
   return server;
 }
@@ -209,7 +241,13 @@ export function fetchFor(server, { base = "https://habitica.com/api/v3" } = {}) 
   const fetchImpl = async (url, init = {}) => {
     const method = String(init.method ?? "GET").toUpperCase();
     const full = String(url);
-    const path = full.startsWith(base) ? full.slice(base.length) : full;
+    const baseV3 = String(base).replace(/\/+$/, "");
+    const baseV4 = /\/v3$/.test(baseV3) ? baseV3.slice(0, -2) + "v4" : baseV3;
+    const path = full.startsWith(baseV3)
+      ? full.slice(baseV3.length)
+      : full.startsWith(baseV4)
+        ? full.slice(baseV4.length)
+        : full;
     const qAt = path.indexOf("?");
     const pathname = qAt < 0 ? path : path.slice(0, qAt);
     const params = new URLSearchParams(qAt < 0 ? "" : path.slice(qAt + 1));
@@ -220,6 +258,8 @@ export function fetchFor(server, { base = "https://habitica.com/api/v3" } = {}) 
     if (method === "GET" && pathname === "/user") res = await server.client.getUser();
     else if (method === "GET" && pathname === "/tasks/user") res = await server.client.getTasks(params.get("type") || undefined);
     else if (method === "POST" && pathname === "/tasks/user") res = await server.client.createTasks(body);
+    else if (method === "POST" && pathname === "/tasks/bulk-score") res = await server.client.bulkScore(body);
+    else if (method === "POST" && pathname === "/cron") res = await server.client.cron();
     else if (method === "GET" && parts.length === 2 && parts[0] === "tasks") res = await server.client.getTask(decodeURIComponent(parts[1]));
     else if (method === "PUT" && parts.length === 2 && parts[0] === "tasks") res = await server.client.updateTask(decodeURIComponent(parts[1]), body);
     else if (method === "POST" && parts.length === 4 && parts[2] === "score") res = await server.client.scoreTask(decodeURIComponent(parts[1]), parts[3]);

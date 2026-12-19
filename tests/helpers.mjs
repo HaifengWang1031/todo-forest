@@ -72,6 +72,10 @@ export function makeCx() {
     timers,
     tasks,
     focusHandles: [],
+    openedUrls: [],
+    open_url(url) {
+      cx.openedUrls.push(String(url));
+    },
     focus_handle() {
       const handle = {
         focused: false,

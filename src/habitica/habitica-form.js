@@ -12,6 +12,7 @@ export function defaultHabiticaUi() {
     habiticaFocus: null,
     confirmDisconnect: false,
     habiticaFormError: null,
+    ryaChecked: {},
   };
 }
 

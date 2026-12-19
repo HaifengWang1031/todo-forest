@@ -285,7 +285,14 @@ test("stored links and sync bookkeeping are sanitised, bounded and forgettable",
   assert.equal(cleanHabiticaLink(null, "todo"), null);
   assert.equal(cleanHabiticaLink({ id: USER_ID, syncedAt: -5, snapshot: link.snapshot }, "todo").syncedAt, 0);
 
-  assert.deepEqual(defaultSyncState(), { lastSyncAt: 0, lastError: null, blockedUntil: 0, timezoneOffset: null, ignored: [] });
+  assert.deepEqual(defaultSyncState(), {
+    lastSyncAt: 0,
+    lastError: null,
+    blockedUntil: 0,
+    timezoneOffset: null,
+    ignored: [],
+    rya: null,
+  });
   const meta = cleanSyncState({
     lastSyncAt: "1000",
     blockedUntil: 9000,
@@ -300,6 +307,7 @@ test("stored links and sync bookkeeping are sanitised, bounded and forgettable",
     blockedUntil: 9000,
     timezoneOffset: -480,
     ignored: [USER_ID, "task_2"],
+    rya: null,
   });
   assert.deepEqual(cleanSyncState(null), defaultSyncState());
   assert.equal(cleanLastError({ kind: "Bad Kind", message: "x" }), null);

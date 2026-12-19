@@ -80,7 +80,7 @@ test("first sync creates remote tasks in batches, maps checklist ids and scores 
   assert.equal(res.created, 3);
   assert.equal(res.updated, 2);
   assert.equal(res.linked, 0);
-  assert.equal(server.callsOf("getUser").length, 0);
+  assert.equal(server.callsOf("getUser").length, 1);
   assert.equal(state.habitica.lastSyncAt, NOW);
   assert.equal(state.habitica.lastError, null);
   assert.equal(state.habitica.timezoneOffset, -480);
@@ -129,7 +129,7 @@ test("first sync creates remote tasks in batches, maps checklist ids and scores 
   assert.equal(again.ok, true);
   assert.equal(again.done, true);
   assert.equal(again.created + again.updated + again.pulled, 0);
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks", "getTasks", "getTasks"]);
+  assert.deepEqual(server.calls.map((c) => c.method), ["getUser", "getTasks", "getTasks", "getTasks"]);
 });
 
 test("remote edits are pulled into linked todos and dailies without writes", async () => {
@@ -166,7 +166,7 @@ test("remote edits are pulled into linked todos and dailies without writes", asy
   assert.equal(res.done, true);
   assert.equal(res.updated, 0);
   assert.ok(res.pulled > 0);
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks", "getTasks", "getTasks"]);
+  assert.deepEqual(server.calls.map((c) => c.method), ["getUser", "getTasks", "getTasks", "getTasks"]);
 
   assert.equal(localT.text, "A remote");
   assert.equal(localT.note, "remote note");
@@ -193,7 +193,7 @@ test("remote edits are pulled into linked todos and dailies without writes", asy
   const again = await syncHabitica({ state, client: server.client, now: NOW + 2000, budget: SMALL_BUDGET });
   assert.equal(again.ok, true);
   assert.equal(again.pulled + again.updated, 0);
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks", "getTasks", "getTasks"]);
+  assert.deepEqual(server.calls.map((c) => c.method), ["getUser", "getTasks", "getTasks", "getTasks"]);
 });
 
 test("local edits are pushed field by field, including checklist add, update and delete", async () => {
@@ -269,7 +269,7 @@ test("local edits are pushed field by field, including checklist add, update and
   const again = await syncHabitica({ state, client: server.client, now: NOW + 2000, budget: SMALL_BUDGET });
   assert.equal(again.ok, true);
   assert.equal(again.updated + again.pulled, 0);
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks", "getTasks", "getTasks"]);
+  assert.deepEqual(server.calls.map((c) => c.method), ["getUser", "getTasks", "getTasks", "getTasks"]);
 });
 
 function localDayIso(day, tz) {
@@ -462,11 +462,11 @@ test("a budget stop leaves a resumable snapshot and the next pass finishes", asy
   localT.note = "note2";
 
   server.clearCalls();
-  // 3 list fetches + 1 update: the text is pushed, the note is left for later.
-  const partial = await syncHabitica({ state, client: server.client, now: NOW + 1000, budget: 4 });
+  // Profile + 3 list fetches + 1 update: the text is pushed, the note is left for later.
+  const partial = await syncHabitica({ state, client: server.client, now: NOW + 1000, budget: 5 });
   assert.equal(partial.ok, true);
   assert.equal(partial.done, false);
-  assert.equal(partial.requests, 4);
+  assert.equal(partial.requests, 5);
   assert.equal(partial.updated, 1);
   assert.equal(state.habitica.lastError, null);
   assert.equal(state.habitica.lastSyncAt, NOW + 1000);
@@ -474,7 +474,13 @@ test("a budget stop leaves a resumable snapshot and the next pass finishes", asy
   assert.equal(remoteT.notes, "");
   assert.equal(localT.habitica.snapshot.text, "A2");
   assert.equal(localT.habitica.snapshot.note, "");
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks", "getTasks", "getTasks", "updateTask"]);
+  assert.deepEqual(server.calls.map((c) => c.method), [
+    "getUser",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+    "updateTask",
+  ]);
 
   server.clearCalls();
   const rest = await syncHabitica({ state, client: server.client, now: NOW + 2000, budget: SMALL_BUDGET });
@@ -570,7 +576,8 @@ test("a low remaining count stops proactively and an auth error is recorded", as
   const bad = await syncHabitica({ state, client: server.client, now: NOW, budget: MANUAL_BUDGET, timezoneOffset: 0 });
   assert.equal(bad.ok, false);
   assert.equal(bad.error.kind, "auth");
-  assert.equal(bad.requests, 1);
+  assert.equal(bad.requests, 2);
+  assert.equal(bad.mutated, false);
   assert.equal(state.habitica.lastSyncAt, 0);
   assert.equal(state.habitica.lastError.kind, "auth");
   assert.equal(state.habitica.lastError.status, 401);
@@ -579,11 +586,46 @@ test("a low remaining count stops proactively and an auth error is recorded", as
   server.setIntercept(null);
   const good = await syncHabitica({ state, client: server.client, now: NOW + 1000, budget: MANUAL_BUDGET });
   assert.equal(good.ok, true);
+  assert.equal(good.mutated, true, "the successful pass created the local todo");
   assert.equal(state.habitica.lastError, null);
   assert.equal(state.habitica.lastSyncAt, NOW + 1000);
 });
 
-test("the timezone offset is fetched once from the user profile and then reused", async () => {
+test("a read-phase network failure is marked clean and a write failure is marked mutated", async () => {
+  const failure = {
+    ok: false,
+    error: {
+      kind: "network",
+      status: 0,
+      message: "connect failed",
+      retryAfterMs: null,
+      rate: { limit: null, remaining: null, resetInMs: null },
+    },
+  };
+  const server = makeServer();
+  const state = makeState({ todos: [localTodo({ id: "t1", text: "A" })] });
+  server.setIntercept(({ method }) => (method === "getTasks" ? failure : null));
+  const offline = await syncHabitica({ state, client: server.client, now: NOW, budget: MANUAL_BUDGET, timezoneOffset: 0 });
+  assert.equal(offline.ok, false);
+  assert.equal(offline.error.kind, "network");
+  assert.equal(offline.mutated, false, "nothing was written before the read failed");
+  assert.equal(state.habitica.lastError.kind, "network");
+  assert.equal(state.habitica.lastSyncAt, 0);
+
+  server.setIntercept(({ method }) => (method === "createTasks" ? failure : null));
+  const writeFail = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW + 1000,
+    budget: MANUAL_BUDGET,
+    timezoneOffset: 0,
+  });
+  assert.equal(writeFail.ok, false);
+  assert.equal(writeFail.error.kind, "network");
+  assert.equal(writeFail.mutated, true, "the failed create was attempted");
+});
+
+test("the timezone offset comes from the user profile and is stored for later passes", async () => {
   const server = makeServer({ tzOffset: -480 });
   const state = makeState({
     dailies: [
@@ -606,8 +648,8 @@ test("the timezone offset is fetched once from the user profile and then reused"
   server.clearCalls();
   const again = await syncHabitica({ state, client: server.client, now: NOW + 1000, budget: SMALL_BUDGET });
   assert.equal(again.ok, true);
-  assert.equal(server.callsOf("getUser").length, 0);
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks", "getTasks", "getTasks"]);
+  assert.equal(server.callsOf("getUser").length, 1);
+  assert.deepEqual(server.calls.map((c) => c.method), ["getUser", "getTasks", "getTasks", "getTasks"]);
 });
 
 test("a stale score response is verified with a fresh read instead of failing the pass", async () => {
@@ -793,7 +835,7 @@ test("a missing profile timezone is not stored and is asked for again next pass"
   assert.equal(server.callsOf("getUser").length, 2);
   const third = await syncHabitica({ state, client: server.client, now: NOW + 2000, budget: MANUAL_BUDGET });
   assert.equal(third.ok, true);
-  assert.equal(server.callsOf("getUser").length, 2, "the saved offset is reused");
+  assert.equal(server.callsOf("getUser").length, 3, "each pass reads the profile for needsCron");
 });
 
 test("a merge failure while linking by text names the task in the error message", async () => {
@@ -811,6 +853,7 @@ test("a merge failure while linking by text names the task in the error message"
   assert.equal(res.ok, false);
   assert.equal(res.done, false);
   assert.equal(res.error.kind, "server");
+  assert.equal(res.mutated, true);
   assert.match(res.error.message, /^同名待办: boom$/);
   assert.match(state.habitica.lastError.message, /^同名待办: boom$/);
 });
@@ -835,5 +878,419 @@ test("a pass asked to stop halts at the next request boundary without marking th
   assert.equal(state.habitica.lastSyncAt, 0);
   assert.equal(state.habitica.lastError, null);
   assert.equal(state.todos[0].habitica, undefined);
-  assert.deepEqual(server.calls.map((c) => c.method), ["getTasks"]);
+  assert.deepEqual(server.calls.map((c) => c.method), ["getUser"]);
+});
+
+const ryaRepeat = { m: true, t: true, w: true, th: true, f: true, s: true, su: true };
+
+const remoteDailyRaw = (over = {}) => ({
+  id: "r1",
+  type: "daily",
+  text: "Read",
+  notes: "",
+  frequency: "daily",
+  everyX: 1,
+  startDate: localDayIso("2026-12-10", 0),
+  repeat: { ...ryaRepeat },
+  daysOfMonth: [],
+  weeksOfMonth: [],
+  yesterDaily: true,
+  completed: false,
+  checklist: [],
+  ...over,
+});
+
+const linkedDailyTask = (id, remoteId, { text = "Read", ...over } = {}) =>
+  localDaily({
+    id,
+    text,
+    startDate: "2026-12-10",
+    doneDays: [TODAY],
+    habitica: {
+      id: remoteId,
+      syncedAt: 1,
+      snapshot: {
+        text,
+        note: "",
+        startDate: "2026-12-10",
+        repeat: { freq: "daily", every: 1, days: [true, true, true, true, true, true, true], monthDay: 10 },
+        doneDay: TODAY,
+        done: true,
+      },
+    },
+    ...over,
+  });
+
+test("needsCron keeps dailies pending and isolated while todos still sync", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1", text: "Read" }));
+  server.add(remoteDailyRaw({ id: "r2", text: "Gym" }));
+  server.add({ id: "r_todo", type: "todo", text: "Remote todo", notes: "", checklist: [] });
+  const state = makeState({
+    todos: [localTodo({ id: "t_local", text: "Local todo" })],
+    dailies: [
+      linkedDailyTask("d1", "r1"),
+      localDaily({ id: "d_local", text: "New daily", startDate: TODAY }),
+    ],
+  });
+  const res = await syncHabitica({ state, client: server.client, now: NOW, budget: MANUAL_BUDGET });
+  assert.equal(res.ok, true);
+  assert.equal(res.done, true);
+  assert.equal(res.created, 1);
+  assert.equal(res.imported, 1);
+  assert.equal(res.mutated, true);
+  assert.deepEqual(state.habitica.rya, {
+    needed: true,
+    day: YESTERDAY,
+    candidates: [
+      { id: "r1", text: "Read" },
+      { id: "r2", text: "Gym" },
+    ],
+  });
+  assert.equal(state.habitica.lastSyncAt, NOW);
+  assert.equal(state.habitica.lastError, null);
+
+  const d1 = state.dailies.find((d) => d.id === "d1");
+  assert.deepEqual(d1.doneDays, [], "today's polluted completion is removed");
+  assert.equal(d1.habitica.snapshot.doneDay, YESTERDAY);
+  assert.equal(d1.habitica.snapshot.done, false);
+  assert.equal(d1.habitica.snapshot.text, "Read");
+  assert.equal(state.dailies.some((d) => d.text === "Gym"), false, "remote dailies are not imported yet");
+  assert.equal(state.dailies.some((d) => d.text === "New daily" && d.habitica), false, "local dailies are not created yet");
+  assert.equal([...server.tasks.values()].some((t) => t.text === "New daily"), false);
+  assert.deepEqual(state.todos.map((t) => t.text).sort(), ["Local todo", "Remote todo"]);
+  assert.equal(server.callsOf("cron").length, 0);
+  assert.equal(server.callsOf("bulkScore").length, 0);
+  assert.equal(server.callsOf("scoreTask").length, 0);
+  assert.equal(server.callsOf("updateTask").length, 0);
+  const creates = server.callsOf("createTasks");
+  assert.equal(creates.length, 1);
+  assert.equal(creates[0].args[0].length, 1);
+  assert.equal(creates[0].args[0][0].type, "todo");
+});
+
+test("no RYA candidates runs cron automatically and keeps yesterday in history", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1", completed: true }));
+  const state = makeState({ dailies: [linkedDailyTask("d1", "r1")] });
+  const res = await syncHabitica({ state, client: server.client, now: NOW, budget: MANUAL_BUDGET });
+  assert.equal(res.ok, true);
+  assert.equal(res.done, true);
+  assert.equal(res.mutated, true);
+  assert.deepEqual(server.calls.map((c) => c.method), [
+    "getUser",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+    "cron",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+  ]);
+  assert.equal(server.callsOf("bulkScore").length, 0);
+  assert.equal(server.callsOf("scoreTask").length, 0);
+  assert.equal(state.habitica.rya, null);
+  assert.equal(state.habitica.lastSyncAt, NOW);
+  assert.equal(server.user.needsCron, false);
+  const daily = state.dailies.find((d) => d.id === "d1");
+  assert.deepEqual(daily.doneDays, [YESTERDAY], "the already completed pending day stays in history");
+  assert.equal(daily.habitica.snapshot.doneDay, TODAY);
+  assert.equal(daily.habitica.snapshot.done, false);
+  assert.equal(server.tasks.get("r1").completed, false);
+});
+
+test("completed RYA dailies that were not due or opted out never pollute local history", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r_due", completed: true }));
+  server.add(remoteDailyRaw({ id: "r_future", completed: true, startDate: localDayIso(TODAY, 0) }));
+  server.add(remoteDailyRaw({ id: "r_optout", completed: true, yesterDaily: false }));
+  server.add(remoteDailyRaw({ id: "r_odd", completed: true, everyX: 2 }));
+  const state = makeState({
+    dailies: [
+      linkedDailyTask("d_due", "r_due"),
+      linkedDailyTask("d_future", "r_future"),
+      linkedDailyTask("d_optout", "r_optout"),
+      linkedDailyTask("d_odd", "r_odd"),
+    ],
+  });
+  const res = await syncHabitica({ state, client: server.client, now: NOW, budget: MANUAL_BUDGET });
+  assert.equal(res.ok, true);
+  assert.equal(res.done, true);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.equal(state.habitica.rya, null);
+  assert.deepEqual(state.dailies.find((d) => d.id === "d_due").doneDays, [YESTERDAY]);
+  for (const id of ["d_future", "d_optout", "d_odd"]) {
+    const daily = state.dailies.find((d) => d.id === id);
+    assert.deepEqual(daily.doneDays, [], id + " keeps no pending-day history");
+    assert.equal(daily.habitica.snapshot.done, false);
+  }
+});
+
+test("a failed automatic cron stays pending and confirm with no selection retries it", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1", text: "Optional", yesterDaily: false }));
+  const state = makeState({});
+  let failCron = true;
+  server.setIntercept(({ method }) => {
+    if (method === "cron" && failCron) {
+      failCron = false;
+      return { ok: false, error: { kind: "server", status: 500, message: "down", retryAfterMs: null, rate: null } };
+    }
+    return null;
+  });
+  const res = await syncHabitica({ state, client: server.client, now: NOW, budget: MANUAL_BUDGET });
+  assert.equal(res.ok, false);
+  assert.equal(res.done, false);
+  assert.equal(res.mutated, true);
+  assert.equal(res.error.kind, "server");
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.deepEqual(state.habitica.rya, { needed: true, day: YESTERDAY, candidates: [] });
+  assert.equal(state.habitica.lastSyncAt, 0);
+  assert.equal(state.habitica.lastError.kind, "server");
+
+  server.clearCalls();
+  const retry = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW + 1000,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: null },
+  });
+  assert.equal(retry.ok, true);
+  assert.equal(retry.done, true);
+  assert.equal(retry.mutated, true);
+  assert.equal(server.callsOf("bulkScore").length, 0);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.deepEqual(server.calls.map((c) => c.method), [
+    "getUser",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+    "cron",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+  ]);
+  assert.equal(state.habitica.rya, null);
+  assert.equal(state.habitica.lastError, null);
+  assert.equal(state.habitica.lastSyncAt, NOW + 1000);
+  assert.equal(state.dailies.length, 1, "the remote daily imports after the cron settles");
+  assert.deepEqual(state.dailies[0].doneDays, []);
+});
+
+test("confirm scores only checked candidates, runs cron and refreshes tasks", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1", text: "Read1" }));
+  server.add(remoteDailyRaw({ id: "r2", text: "Read2" }));
+  server.add(remoteDailyRaw({ id: "r3", text: "Meditate" }));
+  const state = makeState({
+    dailies: [linkedDailyTask("d1", "r1", { text: "Read1" }), linkedDailyTask("d2", "r2", { text: "Read2" })],
+  });
+  const res = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: ["r1", "r3", "stale"] },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.done, true);
+  assert.equal(res.mutated, true);
+  assert.equal(res.imported, 1);
+  assert.deepEqual(server.calls.map((c) => c.method), [
+    "getUser",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+    "bulkScore",
+    "cron",
+    "getTasks",
+    "getTasks",
+    "getTasks",
+  ]);
+  const scored = server.callsOf("bulkScore");
+  assert.equal(scored.length, 1);
+  assert.deepEqual(scored[0].args[0], [
+    { id: "r1", direction: "up" },
+    { id: "r3", direction: "up" },
+  ]);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.equal(state.habitica.rya, null);
+  assert.equal(state.habitica.lastSyncAt, NOW);
+  const d1 = state.dailies.find((d) => d.id === "d1");
+  const d2 = state.dailies.find((d) => d.id === "d2");
+  const r3 = state.dailies.find((d) => d.text === "Meditate");
+  assert.deepEqual(d1.doneDays, [YESTERDAY]);
+  assert.deepEqual(d2.doneDays, []);
+  assert.deepEqual(r3.doneDays, [YESTERDAY], "a newly imported scored daily keeps the pending day");
+  for (const d of [d1, d2, r3]) {
+    assert.equal(d.habitica.snapshot.doneDay, TODAY);
+    assert.equal(d.habitica.snapshot.done, false);
+  }
+  for (const id of ["r1", "r2", "r3"]) assert.equal(server.tasks.get(id).completed, false);
+});
+
+test("confirm with only stale ids starts the day without scoring", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1" }));
+  const state = makeState({ dailies: [linkedDailyTask("d1", "r1")] });
+  const res = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: ["stale"] },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.done, true);
+  assert.equal(res.mutated, true);
+  assert.equal(server.callsOf("bulkScore").length, 0);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.equal(state.habitica.rya, null);
+  const daily = state.dailies.find((d) => d.id === "d1");
+  assert.deepEqual(daily.doneDays, []);
+  assert.equal(daily.habitica.snapshot.doneDay, TODAY);
+  assert.equal(daily.habitica.snapshot.done, false);
+});
+
+test("a failed bulk score keeps the pending list and can be confirmed again", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1" }));
+  const state = makeState({ dailies: [linkedDailyTask("d1", "r1")] });
+  let fail = true;
+  server.setIntercept(({ method }) => {
+    if (method === "bulkScore" && fail) {
+      fail = false;
+      return { ok: false, error: { kind: "server", status: 500, message: "score down", retryAfterMs: null, rate: null } };
+    }
+    return null;
+  });
+  const first = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: ["r1"] },
+  });
+  assert.equal(first.ok, false);
+  assert.equal(first.mutated, true);
+  assert.equal(first.error.kind, "server");
+  assert.equal(server.callsOf("cron").length, 0);
+  assert.deepEqual(state.habitica.rya, {
+    needed: true,
+    day: YESTERDAY,
+    candidates: [{ id: "r1", text: "Read" }],
+  });
+  assert.equal(state.habitica.lastSyncAt, 0);
+  const daily = state.dailies.find((d) => d.id === "d1");
+  assert.deepEqual(daily.doneDays, []);
+  assert.equal(daily.habitica.snapshot.doneDay, YESTERDAY);
+  assert.equal(daily.habitica.snapshot.done, false);
+
+  server.clearCalls();
+  const second = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW + 1000,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: ["r1"] },
+  });
+  assert.equal(second.ok, true);
+  assert.equal(server.callsOf("bulkScore").length, 1);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.equal(state.habitica.rya, null);
+  assert.deepEqual(daily.doneDays, [YESTERDAY]);
+  assert.equal(daily.habitica.snapshot.doneDay, TODAY);
+});
+
+test("a failed cron after bulk score keeps the remaining candidates for retry", async () => {
+  const server = makeServer({ needsCron: true });
+  server.add(remoteDailyRaw({ id: "r1" }));
+  const state = makeState({ dailies: [linkedDailyTask("d1", "r1")] });
+  let failCron = true;
+  server.setIntercept(({ method }) => {
+    if (method === "cron" && failCron) {
+      failCron = false;
+      return { ok: false, error: { kind: "server", status: 500, message: "cron down", retryAfterMs: null, rate: null } };
+    }
+    return null;
+  });
+  const first = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: ["r1"] },
+  });
+  assert.equal(first.ok, false);
+  assert.equal(first.mutated, true);
+  assert.equal(server.callsOf("bulkScore").length, 1);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.deepEqual(state.habitica.rya, { needed: true, day: YESTERDAY, candidates: [] });
+  const daily = state.dailies.find((d) => d.id === "d1");
+  assert.deepEqual(daily.doneDays, [YESTERDAY]);
+  assert.equal(daily.habitica.snapshot.doneDay, YESTERDAY);
+  assert.equal(daily.habitica.snapshot.done, true);
+  assert.equal(server.tasks.get("r1").completed, true);
+
+  server.clearCalls();
+  const second = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW + 1000,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: [] },
+  });
+  assert.equal(second.ok, true);
+  assert.equal(server.callsOf("bulkScore").length, 0);
+  assert.equal(server.callsOf("cron").length, 1);
+  assert.equal(state.habitica.rya, null);
+  assert.deepEqual(daily.doneDays, [YESTERDAY]);
+  assert.equal(daily.habitica.snapshot.doneDay, TODAY);
+  assert.equal(daily.habitica.snapshot.done, false);
+  assert.equal(server.tasks.get("r1").completed, false);
+});
+
+test("a normal pass clears stale RYA state and heals a polluted today from old data", async () => {
+  const server = makeServer({ needsCron: false });
+  server.add(remoteDailyRaw({ id: "r1", completed: false }));
+  const state = makeState({
+    dailies: [linkedDailyTask("d1", "r1")],
+    habitica: {
+      lastSyncAt: 10,
+      rya: { needed: true, day: YESTERDAY, candidates: [{ id: "r1", text: "Read" }] },
+    },
+  });
+  const res = await syncHabitica({
+    state,
+    client: server.client,
+    now: NOW,
+    budget: MANUAL_BUDGET,
+    ryaConfirm: { checked: ["r1"] },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(server.callsOf("bulkScore").length, 0);
+  assert.equal(server.callsOf("cron").length, 0);
+  assert.equal(state.habitica.rya, null);
+  const daily = state.dailies.find((d) => d.id === "d1");
+  assert.deepEqual(daily.doneDays, [], "the remote unchecked state pulls today's pollution away");
+  assert.equal(daily.habitica.snapshot.doneDay, TODAY);
+  assert.equal(daily.habitica.snapshot.done, false);
+});
+
+test("the profile's dayStart selects the pending day used for RYA candidates", async () => {
+  const now = Date.UTC(2026, 11, 18, 19, 0); // 03:00 on the 19th at UTC+8
+  const server = makeServer({ needsCron: true, tzOffset: -480 });
+  server.user.preferences.dayStart = 4;
+  server.add(remoteDailyRaw({ id: "r1", startDate: localDayIso("2026-12-11", -480), everyX: 2 }));
+  const state = makeState({});
+  const res = await syncHabitica({ state, client: server.client, now, budget: MANUAL_BUDGET });
+  assert.equal(res.ok, true);
+  assert.equal(state.habitica.timezoneOffset, -480);
+  assert.deepEqual(state.habitica.rya, {
+    needed: true,
+    day: YESTERDAY,
+    candidates: [{ id: "r1", text: "Read" }],
+  });
+  assert.equal(server.callsOf("cron").length, 0);
 });

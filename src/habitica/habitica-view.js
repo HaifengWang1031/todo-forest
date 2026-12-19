@@ -1,20 +1,22 @@
-// The Habitica section of the settings card: connect or disconnect the
-// account, show the last sync and its error, and start a pass by hand. The
-// credentials themselves never pass through here: the inputs hold them and
-// settings.js writes them to their own file.
+// The Habitica section of the settings card and the RYA confirmation card:
+// connect or disconnect the account, show the last sync and its error, start
+// a pass by hand, settle yesterday's dailies and open habitica.com in the
+// system browser. The credentials themselves never pass through here: the
+// inputs hold them and settings.js writes them to their own file.
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import * as settings from "../actions/settings.js";
 import * as habiticaActions from "./habitica-actions.js";
 import { timeOfDay } from "../strings/strings.js";
-import { button, inputRow, line, linkButton, sectionHead, stepper, subCard } from "../ui/ui.js";
+import { button, card, checkBox, inputRow, line, linkButton, sectionHead, stepper, subCard } from "../ui/ui.js";
 import { cleanPeriodHours, stepPeriodHours } from "./sync-period.js";
 
 const ERR_KINDS = new Set([
   "auth",
   "credentials",
   "network",
+  "timeout",
   "rate-limit",
   "not-found",
   "validation",
@@ -35,6 +37,14 @@ function formErrorCode(code) {
 
 function note(S, text, color = S.dim) {
   return line(S, text, { size: 10.5, color });
+}
+
+function webLinkButton(S, L, id = "tf-habitica-web") {
+  return linkButton(S, {
+    id,
+    text: L.t("habitica.openWeb"),
+    onClick: (c) => habiticaActions.openHabiticaWeb(c),
+  });
 }
 
 // The user-adjustable period of the periodic check: a stepper walking the
@@ -108,6 +118,7 @@ function renderForm(v) {
   if (habitica.status === "unreadable") el.child(note(S, L.t("habitica.unreadable"), S.danger));
   else if (habitica.status === "io") el.child(note(S, L.t("habitica.form.io"), S.danger));
   appendForm(v, el, "tf-habitica-connect");
+  el.child(webLinkButton(S, L));
   return el;
 }
 
@@ -136,6 +147,7 @@ function renderConnected(v) {
   if (!blocked && summary && summary.done === false && summary.blocked !== true && !summary.error) {
     el.child(note(S, L.t("habitica.partial")));
   }
+  el.child(webLinkButton(S, L));
   if (ui.editingHabitica) {
     appendForm(v, el, "tf-habitica-reconnect");
     el.child(
@@ -212,6 +224,67 @@ function renderConnected(v) {
   if (ui.habiticaFormError === "io") {
     el.child(note(S, L.t("habitica.form.io"), S.danger));
   }
+  return el;
+}
+
+export function renderRyaCard(v) {
+  const { S, L, app, now } = v;
+  if (app.habiticaController.habitica?.status !== "ready") return null;
+  const h = app.state.habitica ?? {};
+  const rya = h.rya;
+  if (!rya?.needed) return null;
+  const ui = app.ui.habitica ?? {};
+  const sync = app.habiticaController.sync;
+  const candidates = Array.isArray(rya.candidates) ? rya.candidates : [];
+  const el = card(S).id("tf-rya");
+  el.child(sectionHead(S, L.t("habitica.ryaTitle"), rya.day ? L.t("habitica.ryaDay", rya.day) : null));
+  el.child(note(S, L.t("habitica.ryaBody")));
+  if (candidates.length === 0) el.child(note(S, L.t("habitica.ryaEmpty")));
+  for (const c of candidates) {
+    const local = (app.state.dailies ?? []).find((d) => d?.habitica?.id === c.id);
+    const label = local?.text || c.text || c.id;
+    const checked = ui.ryaChecked?.[c.id] === true;
+    el.child(
+      h_flex()
+        .w_full()
+        .items_center()
+        .gap(6)
+        .child(
+          checkBox(S, {
+            id: "tf-rya-check-" + c.id,
+            checked,
+            label,
+            onToggle: (cc) => habiticaActions.toggleRyaCandidate(app, c.id, cc),
+          }),
+        )
+        .child(div().flex_1().min_w(0).text_size(11.5).text_color(S.text).child(label)),
+    );
+  }
+  if (Number(h.blockedUntil) > now) {
+    el.child(note(S, L.t("habitica.blocked", timeOfDay(h.blockedUntil, L)), S.danger));
+  } else if (h.lastError) {
+    el.child(note(S, L.t("habitica.err." + errorKind(h.lastError)), S.danger));
+  }
+  const confirmText = sync.running
+    ? L.t("habitica.syncing")
+    : candidates.length > 0
+      ? L.t("habitica.ryaConfirm")
+      : L.t("habitica.ryaStartDay");
+  el.child(
+    h_flex()
+      .w_full()
+      .items_center()
+      .gap(8)
+      .child(
+        button(S, {
+          id: "tf-rya-confirm",
+          text: confirmText,
+          height: 28,
+          onClick: (c) => habiticaActions.confirmRya(app, c),
+        }),
+      )
+      .child(webLinkButton(S, L, "tf-rya-web")),
+  );
   return el;
 }
 

@@ -8,6 +8,7 @@ import {
   AUTO_COOLDOWN_MS,
   AUTO_DEBOUNCE_MS,
   AUTO_PERIOD_MS,
+  AUTO_RETRY_DELAYS_MS,
   createAutoSync,
   syncFingerprint,
 } from "../src/habitica/auto-sync.js";
@@ -365,8 +366,8 @@ test("edits during a pass are queued after it, and own writes do not loop", () =
   assert.equal(h.auto.noteLocalChange(h.state), false);
   assert.equal(h.autoActive().length, 0);
 
-  // A partial pass continues after the cooldown; errors, blocks and
-  // cancellations do not.
+  // A partial pass continues after the cooldown; non-retryable errors,
+  // blocks and cancellations do not.
   h.auto.onPassStarted();
   h.auto.onPassFinished({ ok: true, done: false, blocked: false, cancelled: false, error: null });
   const follow = h.nextAuto();
@@ -377,7 +378,7 @@ test("edits during a pass are queued after it, and own writes do not loop", () =
   assert.equal(h.starts.length, 2);
 
   h.auto.onPassStarted();
-  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" } });
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "auth" } });
   assert.equal(h.autoActive().length, 0);
   h.auto.onPassStarted();
   h.auto.onPassFinished({ ok: true, done: false, blocked: true, cancelled: false, error: null });
@@ -385,6 +386,117 @@ test("edits during a pass are queued after it, and own writes do not loop", () =
   h.auto.onPassStarted();
   h.auto.onPassFinished({ ok: true, done: false, blocked: false, cancelled: true, error: null });
   assert.equal(h.autoActive().length, 0);
+});
+
+test("transient read failures retry with bounded backoff, then wait for a new trigger", () => {
+  const h = makeHarness();
+  h.auto.start({});
+  h.auto.onPassStarted();
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  let job = h.nextAuto();
+  assert.ok(job);
+  assert.equal(job.ms, AUTO_RETRY_DELAYS_MS[0]);
+
+  // Each automatic retry moves to the next delay: timeout, server, then stop.
+  h.advance(AUTO_RETRY_DELAYS_MS[0]);
+  h.fire(job);
+  assert.equal(h.starts.at(-1).reason, "retry");
+  h.auto.onPassStarted("retry");
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "timeout" }, mutated: false });
+  job = h.nextAuto();
+  assert.ok(job);
+  assert.equal(job.ms, AUTO_RETRY_DELAYS_MS[1]);
+
+  h.advance(AUTO_RETRY_DELAYS_MS[1]);
+  h.fire(job);
+  h.auto.onPassStarted("retry");
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "server" }, mutated: false });
+  job = h.nextAuto();
+  assert.ok(job);
+  assert.equal(job.ms, AUTO_RETRY_DELAYS_MS[2]);
+
+  h.advance(AUTO_RETRY_DELAYS_MS[2]);
+  h.fire(job);
+  h.auto.onPassStarted("retry");
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  assert.equal(h.autoActive().length, 0, "the third retry is the last automatic attempt");
+
+  // A fresh pass after the budget is spent starts a new retry streak.
+  h.auto.onPassStarted();
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  assert.equal(h.nextAuto().ms, AUTO_RETRY_DELAYS_MS[0]);
+});
+
+test("success resets the retry streak and unsafe or non-transient failures stay manual", () => {
+  const h = makeHarness();
+  h.auto.start({});
+  h.auto.onPassStarted();
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  let job = h.nextAuto();
+  assert.ok(job);
+  h.advance(AUTO_RETRY_DELAYS_MS[0]);
+  h.fire(job);
+  h.auto.onPassStarted("retry");
+  h.auto.onPassFinished({ ok: true, done: true, blocked: false, cancelled: false, error: null, mutated: false });
+  assert.equal(h.autoActive().length, 0);
+
+  // The next failure starts at the first delay again because success reset it.
+  h.auto.onPassStarted("retry");
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  job = h.nextAuto();
+  assert.ok(job);
+  assert.equal(job.ms, AUTO_RETRY_DELAYS_MS[0]);
+
+  const skipped = [
+    { ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: true },
+    { ok: false, done: false, blocked: false, cancelled: false, error: { kind: "auth" } },
+    { ok: false, done: false, blocked: false, cancelled: false, error: { kind: "rate-limit" } },
+    { ok: false, done: false, blocked: false, cancelled: false, error: { kind: "validation" } },
+    { ok: true, done: false, blocked: true, cancelled: false, error: null },
+    { ok: false, done: false, blocked: false, cancelled: true, error: { kind: "network" } },
+  ];
+  for (const summary of skipped) {
+    h.auto.onPassStarted();
+    h.auto.onPassFinished(summary);
+    assert.equal(h.autoActive().length, 0, "no retry for " + JSON.stringify(summary));
+  }
+});
+
+test("resume clears a queued retry, local edits supersede it, and a refused retry backs off", () => {
+  const h = makeHarness();
+  h.auto.start({});
+  h.auto.onPassStarted();
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  const queued = h.nextAuto();
+  assert.ok(queued);
+  assert.equal(queued.ms, AUTO_RETRY_DELAYS_MS[0]);
+  assert.equal(h.auto.resume(), false);
+  assert.equal(queued.cancelled, true, "reconnecting cancels the queued retry");
+  assert.equal(h.autoActive().length, 0);
+
+  h.auto.onPassStarted();
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  const retry = h.nextAuto();
+  assert.ok(retry);
+  h.state.todos.push({ id: "t1", text: "写周报", note: "", done: false, sub: [] });
+  assert.equal(h.auto.noteLocalChange(h.state), true);
+  assert.equal(retry.cancelled, true, "a local edit replaces the slower retry");
+  const local = h.nextAuto();
+  assert.ok(local);
+  assert.equal(local.ms, AUTO_DEBOUNCE_MS);
+
+  // If the host refuses the retry start, the next backoff is queued.
+  h.auto.onPassStarted();
+  h.auto.onPassFinished({ ok: false, done: false, blocked: false, cancelled: false, error: { kind: "network" }, mutated: false });
+  const refused = h.nextAuto();
+  assert.ok(refused);
+  assert.equal(refused.ms, AUTO_RETRY_DELAYS_MS[0]);
+  h.flags.failStart = true;
+  h.advance(AUTO_RETRY_DELAYS_MS[0]);
+  h.fire(refused);
+  const next = h.nextAuto();
+  assert.ok(next);
+  assert.equal(next.ms, AUTO_RETRY_DELAYS_MS[1]);
 });
 
 test("a blocked window defers the queued pass until it ends", () => {

@@ -66,7 +66,7 @@ function openEverything(panel, cx) {
 const expectedIds = () => [
   "tf-root", "tf-settings", "tf-scroll",
   "tf-mode-leave", "tf-mode-manual", "tf-mode-none", "tf-sound", "tf-hidenotdue", "tf-lang-zh", "tf-lang-en",
-  "tf-habitica", "tf-habitica-user", "tf-habitica-token", "tf-habitica-connect",
+  "tf-habitica", "tf-habitica-user", "tf-habitica-token", "tf-habitica-connect", "tf-habitica-web",
   "tf-backup", "tf-restore-ask", "tf-clear-ask",
   "tf-dial", "tf-species-trigger", "tf-start",
   "tf-todo-input",

@@ -1,5 +1,15 @@
 # 更新记录
 
+## 2.4.19 — 2026-12-19
+
+### Habitica 同步失败修复、昨日每日任务确认（RYA）与验收修正
+
+- 同步失败修复：请求超时记为独立 `timeout` 错误并本地化提示；自动同步在尚未发出写请求的读取阶段遇到 `network` / `timeout` / `server`（5xx）时按 60 秒 → 5 分钟 → 15 分钟最多重试 3 次，写阶段 `mutated` 失败、鉴权/校验/限流/协议错误不自动重试；成功、重连或断开时清零并取消待重试。
+- 昨日每日任务确认（RYA）：每次 pass 先 `GET /user` 读取 `needsCron`、`timezoneOffset` 与 `dayStart`；新增纯逻辑 `src/habitica/habitica-rya.js` 计算昨日到期候选（daily/weekly/monthly/yearly、`weeksOfMonth`、`daysOfMonth` 短月钳制、`dayStart` 整小时语义）和完成历史；待确认期间跳过每日任务合并/导入/创建、锁定已关联每日任务及其子项并排除今日计数；确认只对勾选候选调用 v4 `bulk-score` 后执行 v4 `cron`，空候选自动 `cron`，失败保留待确认状态可重试；确认成功后刷新任务并补写待确认日历史，旧状态自动清洗并修复被污染的本日完成。
+- 网页链接：设置卡 Habitica 区域与 RYA 卡片新增「打开 Habitica 网页」链接，通过宿主 `cx.open_url` 打开 `https://habitica.com/`，宿主报错静默忽略。
+- 验收修正：`completedIds` 与待确认状态对齐只对待确认日到期且 `yesterDaily !== false` 的每日任务生效，未到期或关闭的任务不再污染本地完成历史；`weeksOfMonth` / `daysOfMonth` 非空但无有效值时不回退 `startDate`；小数 `dayStart` 改为整小时比较；RYA 锁定仅在 Habitica 已连接就绪时生效，凭据缺失/不可读时卡片隐藏且不锁定已关联每日任务。
+- 测试、文档与 README 同步更新：304 项测试（31 个 `*.test.mjs`）全部通过；`node scripts/lint.mjs` 报告 `60 sources, 31 test files, 4 test helpers, 4 scripts, 108 artwork files — nothing to report`；覆盖率约 lines 99.50% / branches 91.67% / functions 97.88%；`bash scripts/ci.sh`（含 `herdr-app check`）通过；真实 Habitica 账号与真实 Herdr 浏览器打开尚未复验。
+
 ## 2.4.18 — 2026-12-18
 
 ### 圆盘弹层选择树种（8 套完整风格 + 12 个补齐五档的树种接入）

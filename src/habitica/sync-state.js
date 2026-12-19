@@ -11,6 +11,7 @@ import { isDayKey } from "../focus/stats.js";
 import { normalizeTimezoneOffset } from "./sync-normalize.js";
 
 export const IGNORED_LIMIT = 200;
+export const RYA_CANDIDATE_LIMIT = 200;
 
 export function cleanTodoSnapshot(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -91,8 +92,29 @@ export function cleanIgnored(raw) {
   return out.slice(-IGNORED_LIMIT);
 }
 
+// The pending Record Yesterday's Activity check: null when there is nothing
+// to confirm, otherwise the logical day and the remote dailies still awaiting
+// an answer. Older saved states without this field load as null.
+export function cleanRyaState(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if (raw.needed !== true || !isDayKey(raw.day)) return null;
+  const candidates = [];
+  const seen = new Set();
+  if (Array.isArray(raw.candidates)) {
+    for (const item of raw.candidates) {
+      if (candidates.length >= RYA_CANDIDATE_LIMIT) break;
+      if (!item || typeof item !== "object") continue;
+      const id = cleanRemoteId(item.id);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      candidates.push({ id, text: cleanText(item.text) });
+    }
+  }
+  return { needed: true, day: raw.day, candidates };
+}
+
 export function defaultSyncState() {
-  return { lastSyncAt: 0, lastError: null, blockedUntil: 0, timezoneOffset: null, ignored: [] };
+  return { lastSyncAt: 0, lastError: null, blockedUntil: 0, timezoneOffset: null, ignored: [], rya: null };
 }
 
 export function cleanSyncState(raw) {
@@ -105,6 +127,7 @@ export function cleanSyncState(raw) {
     blockedUntil: Number.isFinite(blockedUntil) && blockedUntil > 0 ? blockedUntil : 0,
     timezoneOffset: normalizeTimezoneOffset(r.timezoneOffset),
     ignored: cleanIgnored(r.ignored),
+    rya: cleanRyaState(r.rya),
   };
 }
 

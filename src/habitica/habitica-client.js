@@ -1,4 +1,5 @@
-// A minimal Habitica API v3 client for todos, dailies and their checklists.
+// A minimal Habitica API client for todos, dailies, checklists and the RYA
+// settlement calls (v3 routes plus the v4 bulk-score override).
 // One call is one HTTP request: it never throws, never retries and never
 // sleeps (the panel's tick and the sync engine decide when to try again).
 // Results are plain objects so callers can inspect and persist a blocked
@@ -102,7 +103,11 @@ function withTimeout(promise, timeoutMs, after) {
       }
       fn(value);
     };
-    task = after(Number(timeoutMs), () => settle(reject, new Error("request timed out")));
+    task = after(Number(timeoutMs), () => {
+      const error = new Error("request timed out");
+      error.code = "TIMEOUT";
+      settle(reject, error);
+    });
     Promise.resolve(promise).then((value) => settle(resolve, value), (error) => settle(reject, error));
   });
 }
@@ -119,12 +124,15 @@ async function readJson(res) {
 export function createHabiticaClient({ userId, apiToken, fetchImpl, baseUrl = HABITICA_API_BASE, timeoutMs = REQUEST_TIMEOUT_MS, after = null } = {}) {
   const doFetch = typeof fetchImpl === "function" ? fetchImpl : defaultFetch;
   const base = String(baseUrl || HABITICA_API_BASE).replace(/\/+$/, "");
+  // API v4 proxies v3 routes by default; only the bulk-score route lives in
+  // the v4 controller, and the official client settles RYA through v4 too.
+  const baseV4 = /\/v3$/.test(base) ? base.slice(0, -2) + "v4" : base;
   const user = typeof userId === "string" ? userId.trim() : "";
   const token = typeof apiToken === "string" ? apiToken.trim() : "";
   const secrets = [token, user];
   const ready = !!user && !!token;
 
-  async function request(method, path, body) {
+  async function request(method, path, body, root = base) {
     if (!ready) return failure("credentials", 0, "missing credentials", secrets, rateOf(null));
     const headers = {
       Accept: "application/json",
@@ -143,7 +151,7 @@ export function createHabiticaClient({ userId, apiToken, fetchImpl, baseUrl = HA
       // The timeout covers the whole exchange, including reading the JSON
       // body: a response that arrives and then stalls must not pin the pass.
       const exchange = (async () => {
-        const response = await doFetch(base + path, init);
+        const response = await doFetch(root + path, init);
         const data = await readJson(response);
         return { response, data };
       })();
@@ -151,7 +159,8 @@ export function createHabiticaClient({ userId, apiToken, fetchImpl, baseUrl = HA
       res = out.response;
       payload = out.data;
     } catch (e) {
-      return failure("network", 0, e?.message ?? "network error", secrets, rateOf(null));
+      const kind = e?.code === "TIMEOUT" ? "timeout" : "network";
+      return failure(kind, 0, e?.message ?? "network error", secrets, rateOf(null));
     }
     const status = Number(res?.status);
     const rate = rateOf(res);
@@ -215,6 +224,13 @@ export function createHabiticaClient({ userId, apiToken, fetchImpl, baseUrl = HA
     },
     deleteChecklistItem(taskId, itemId) {
       return request("DELETE", "/tasks/" + enc(taskId) + "/checklist/" + enc(itemId));
+    },
+    bulkScore(items) {
+      const body = Array.isArray(items) ? items : [items];
+      return request("POST", "/tasks/bulk-score", body, baseV4);
+    },
+    cron() {
+      return request("POST", "/cron", undefined, baseV4);
     },
   };
 }

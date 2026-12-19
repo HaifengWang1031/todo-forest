@@ -37,7 +37,7 @@ export function createImporter({
   mergeTodo,
   mergeDaily,
 }) {
-  async function linkByText(claimed, ignored) {
+  async function linkByText(claimed, ignored, { dailies = true } = {}) {
     for (const todo of state.todos ?? []) {
       if (todo.habitica || todo.habiticaDetached === true) continue;
       const text = cleanText(todo.text);
@@ -91,6 +91,7 @@ export function createImporter({
         return stop;
       }
     }
+    if (!dailies) return null;
     for (const daily of state.dailies ?? []) {
       if (daily.habitica || daily.habiticaDetached === true) continue;
       const text = cleanText(daily.text);
@@ -128,7 +129,7 @@ export function createImporter({
     return null;
   }
 
-  function importRemote(claimed, ignored) {
+  function importRemote(claimed, ignored, { dailies = true } = {}) {
     for (const [id, raw] of remoteTodos) {
       if (claimed.has(id) || ignored.has(id)) continue;
       if (raw.completed === true) continue;
@@ -159,6 +160,7 @@ export function createImporter({
       claimed.add(id);
       counts.imported += 1;
     }
+    if (!dailies) return;
     for (const [id, raw] of remoteDailys) {
       if (claimed.has(id) || ignored.has(id)) continue;
       if (raw.type && raw.type !== "daily") continue;
@@ -197,7 +199,7 @@ export function createImporter({
     }
   }
 
-  async function createLocal() {
+  async function createLocal({ dailies = true } = {}) {
     const pendingTodos = (state.todos ?? []).filter(
       (t) => !t.habitica && t.habiticaDetached !== true && cleanText(t.text),
     );
@@ -247,6 +249,7 @@ export function createImporter({
       }
     }
 
+    if (!dailies) return null;
     const pendingDailies = (state.dailies ?? []).filter(
       (d) => !d.habitica && d.habiticaDetached !== true && cleanText(d.text),
     );
